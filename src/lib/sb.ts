@@ -12,8 +12,13 @@ export const sb = createClient(SUPABASE_URL, SUPABASE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, storageKey: 'sef-auth' },
 });
 
-export const mediaUrl = (path?: string | null) =>
-  !path ? '' : /^https?:/.test(path) ? path : `${SUPABASE_URL}/storage/v1/object/public/media/${path.replace(/^\//, '')}`;
+/** 업로드 파일 경로 → 공개 URL. '/'로 시작하면 사이트 내 정적 파일(public/) */
+export const mediaUrl = (path?: string | null) => {
+  if (!path) return '';
+  if (/^https?:/.test(path)) return path;
+  if (path.startsWith('/')) return `${(import.meta.env.BASE_URL as string).replace(/\/$/, '')}${path}`;
+  return `${SUPABASE_URL}/storage/v1/object/public/media/${path}`;
+};
 
 export const esc = (s: unknown) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
