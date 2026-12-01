@@ -11,7 +11,7 @@ const { slug } = Astro.props;
   import { sb, clean } from '../lib/sb';
   document.querySelectorAll<HTMLElement>('[data-db-page]').forEach(async (el) => {
     const { data } = await sb.from('pages').select('body').eq('slug', el.dataset.dbPage!).maybeSingle();
-    if (data?.body && data.body.replace(/<[^>]+>/g, '').trim()) {
+    if (data?.body && (data.body.replace(/<[^>]+>/g, '').trim() || /<img\s/i.test(data.body))) {
       const body = el.querySelector<HTMLElement>('.db-page-body')!;
       body.innerHTML = clean(data.body);
       body.hidden = false;
