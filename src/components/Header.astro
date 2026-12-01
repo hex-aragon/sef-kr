@@ -1,0 +1,75 @@
+---
+import Icon from './Icon.astro';
+import Logo from './Logo.astro';
+import { nav, org } from '../data/site';
+import { url, isActive } from '../lib/url';
+
+const path = Astro.url.pathname;
+const hrefPath = (h: string) => url(h.split('?')[0]);
+const sectionActive = (item: (typeof nav)[number]) =>
+  item.children.some((c) => isActive(path, hrefPath(c.href))) || isActive(path, hrefPath(item.href));
+---
+<header class="site-header" id="site-header">
+  <div class="container header-inner">
+    <a href={url('')} class="brand" aria-label={`${org.name} 홈`}>
+      <Logo />
+      <span class="brand-text">
+        <strong>{org.name}</strong>
+        <small>{org.nameEn}</small>
+      </span>
+    </a>
+
+    <nav class="gnb" id="gnb" aria-label="주메뉴">
+      <ul>
+        {nav.map((item) => (
+          <li class="gnb-item">
+            <a class="gnb-link" href={url(item.href)} aria-current={sectionActive(item) ? 'page' : undefined}>{item.label}</a>
+            <div class="gnb-sub">
+              <ul>
+                {item.children.map((c) => (
+                  <li><a href={url(c.href)}>{c.label}</a></li>
+                ))}
+              </ul>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </nav>
+
+    <div class="header-actions">
+      <button type="button" class="icon-btn search-trigger" data-open-palette aria-label="사이트 검색 (Ctrl+K)">
+        <Icon name="search" size={20} /><span>검색</span><span class="kbd">Ctrl K</span>
+      </button>
+      <a href={org.kakao} target="_blank" rel="noopener" class="icon-btn kakao-btn" aria-label="카카오톡 채널 상담 (새창)">
+        <Icon name="chat" size={20} />
+      </a>
+      <button type="button" class="icon-btn menu-btn" data-open-drawer aria-label="전체 메뉴 열기" aria-controls="drawer">
+        <Icon name="menu" size={22} />
+      </button>
+    </div>
+  </div>
+</header>
+
+<dialog class="drawer" id="drawer" aria-label="전체 메뉴">
+  <div class="drawer-head">
+    <a href={url('')} class="brand"><Logo /><span class="brand-text"><strong>{org.name}</strong></span></a>
+    <button type="button" class="icon-btn" data-close-drawer aria-label="메뉴 닫기"><Icon name="x" size={22} /></button>
+  </div>
+  <div class="drawer-body">
+    {nav.map((item) => (
+      <details open={sectionActive(item)}>
+        <summary>{item.label}<Icon name="chevronDown" size={20} /></summary>
+        <ul>
+          {item.children.map((c) => (
+            <li><a href={url(c.href)} aria-current={isActive(path, hrefPath(c.href)) && !c.href.includes('?') ? 'page' : undefined}>{c.label}</a></li>
+          ))}
+        </ul>
+      </details>
+    ))}
+    <div class="drawer-contact">
+      <a href={`tel:${org.tel}`}><Icon name="phone" size={18} />{org.tel}</a>
+      <a href={`mailto:${org.email}`}><Icon name="mail" size={18} />{org.email}</a>
+      <a href={org.kakao} target="_blank" rel="noopener"><Icon name="chat" size={18} />카카오톡 채널 상담</a>
+    </div>
+  </div>
+</dialog>

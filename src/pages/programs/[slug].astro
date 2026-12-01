@@ -1,0 +1,54 @@
+---
+import Sub from '../../layouts/Sub.astro';
+import Icon from '../../components/Icon.astro';
+import { programs, org, type Program } from '../../data/site';
+import { url } from '../../lib/url';
+
+export function getStaticPaths() {
+  return programs.map((p) => ({ params: { slug: p.slug }, props: { p } }));
+}
+const { p } = Astro.props as { p: Program };
+const tonePair: Record<string, [string, string]> = {
+  blue: ['#3b7bf0', '#0f2f66'], orange: ['#ff9a5c', '#e8540f'], teal: ['#2dd4bf', '#0b6f68'], violet: ['#9f86ff', '#4c33b8'],
+};
+const others = programs.filter((o) => o.slug !== p.slug);
+const applyHref = p.applyCategory ? url(`apply/?category=${encodeURIComponent(p.applyCategory)}`) : null;
+---
+<Sub section="주요사업" title={p.title} lead={p.summary}>
+  <div class="program-layout">
+    <div>
+      <div class="program-visual" style={`--c1:${tonePair[p.tone][0]};--c2:${tonePair[p.tone][1]}`} data-reveal>
+        <span class="ring" style="width:70%;aspect-ratio:1"></span>
+        <span class="ring" style="width:95%;aspect-ratio:1"></span>
+        <Icon name={p.icon} class="big" size={200} />
+      </div>
+      <div class="prose" style="margin-top:48px" data-reveal>
+        <h2>사업 개요</h2>
+        <p>{p.summary}</p>
+        <h3>교육 대상</h3>
+        <div style="display:flex;flex-wrap:wrap;gap:8px">{p.audience.map((a) => <span class="chip"><Icon name="users" size={14} />{a}</span>)}</div>
+        <h3>운영 안내</h3>
+        <ul>
+          <li>교육 일정, 장소, 인원은 신청 기관과 협의하여 정합니다.</li>
+          <li>세부 커리큘럼과 비용은 대표전화 또는 이메일로 문의해 주세요.</li>
+          {p.external && <li>본 사업은 외부 공공 플랫폼과 연계하여 운영됩니다.</li>}
+        </ul>
+      </div>
+    </div>
+    <aside class="aside-card">
+      <div class="card" style="display:grid;gap:14px">
+        <strong style="font-size:18px">이 교육이 필요하신가요?</strong>
+        {applyHref && <a class="btn btn-primary" href={applyHref}>교육 신청하기 <Icon name="arrowRight" size={18} /></a>}
+        {p.external && <a class="btn btn-navy" href={p.external.href} target="_blank" rel="noopener">{p.external.label} <Icon name="external" size={16} /></a>}
+        <a class="btn btn-outline" href={`tel:${org.tel}`}><Icon name="phone" size={18} />{org.tel}</a>
+        <a class="btn btn-outline" href={org.kakao} target="_blank" rel="noopener"><Icon name="chat" size={18} />카카오톡 상담</a>
+      </div>
+      <div class="card">
+        <strong style="display:block;margin-bottom:10px">다른 사업 보기</strong>
+        <ul style="display:grid;gap:2px">
+          {others.map((o) => <li><a class="link-more" style="padding:6px 0;font-weight:600;color:var(--ink-2)" href={url(`programs/${o.slug}/`)}>{o.title}</a></li>)}
+        </ul>
+      </div>
+    </aside>
+  </div>
+</Sub>

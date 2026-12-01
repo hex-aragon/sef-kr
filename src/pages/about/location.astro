@@ -1,0 +1,33 @@
+---
+import Sub from '../../layouts/Sub.astro';
+import Icon from '../../components/Icon.astro';
+import { org } from '../../data/site';
+const q = encodeURIComponent(org.address.split(',')[0]);
+---
+<Sub section="기관소개" title="오시는길" lead={org.address}>
+  <div class="map-card" data-reveal>
+    <div class="map-visual">
+      <div class="map-pin">
+        <div class="pin"><Icon name="mapPin" size={28} /></div>
+        <span>사직실내체육관 202호</span>
+      </div>
+    </div>
+    <div class="map-actions">
+      <a class="btn btn-primary" href={`https://map.kakao.com/link/search/${q}`} target="_blank" rel="noopener">카카오맵에서 보기 <Icon name="external" size={16} /></a>
+      <a class="btn btn-outline" href={`https://map.naver.com/p/search/${q}`} target="_blank" rel="noopener">네이버지도에서 보기 <Icon name="external" size={16} /></a>
+      <button type="button" class="btn btn-outline" data-copy={org.address}><Icon name="copy" size={16} />주소 복사</button>
+    </div>
+  </div>
+  <dl class="info-list" style="margin-top:40px">
+    <div><dt><Icon name="mapPin" size={18} />주소</dt><dd>{org.address}</dd></div>
+    <div><dt><Icon name="phone" size={18} />전화</dt><dd><a href={`tel:${org.tel}`}>{org.tel}</a></dd></div>
+    <div><dt><Icon name="printer" size={18} />팩스</dt><dd>{org.fax}</dd></div>
+    <div><dt><Icon name="mail" size={18} />이메일</dt><dd><a href={`mailto:${org.email}`}>{org.email}</a></dd></div>
+  </dl>
+  <script>
+    document.querySelectorAll<HTMLElement>('[data-copy]').forEach((b) => b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(b.dataset.copy!); (window as any).toast('주소를 복사했습니다'); }
+      catch { (window as any).toast('복사에 실패했습니다'); }
+    }));
+  </script>
+</Sub>

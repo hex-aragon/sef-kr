@@ -1,0 +1,25 @@
+---
+import Sub from '../../layouts/Sub.astro';
+import Icon from '../../components/Icon.astro';
+import { faqs, org } from '../../data/site';
+import { url } from '../../lib/url';
+const ld = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) };
+---
+<Sub section="커뮤니티" title="자주찾는질문" lead="국민안전교육진흥회의 모든 질문들을 알려드려요.">
+  <div class="faq">
+    {faqs.map((f, i) => (
+      <details name="faq" open={i === 0} data-reveal>
+        <summary><span class="q">Q</span>{f.q}<Icon name="chevronDown" size={20} /></summary>
+        <div class="a">{f.a}</div>
+      </details>
+    ))}
+  </div>
+  <div class="cta-band" style="margin-top:64px">
+    <div><h2>찾는 답변이 없으신가요?</h2><p>전화나 카카오톡으로 편하게 문의해 주세요.</p></div>
+    <div class="cta-actions">
+      <a class="btn btn-navy" href={`tel:${org.tel}`}><Icon name="phone" size={18} />{org.tel}</a>
+      <a class="btn btn-ghost" href={url('apply/')}>교육 신청하기</a>
+    </div>
+  </div>
+  <script type="application/ld+json" set:html={JSON.stringify(ld)} />
+</Sub>

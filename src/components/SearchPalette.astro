@@ -1,0 +1,67 @@
+---
+/** Ctrl/⌘+K 사이트 검색 (메뉴·사업·FAQ·소식 인덱스) */
+import Icon from './Icon.astro';
+import { nav, programs, faqs, news } from '../data/site';
+import { url } from '../lib/url';
+
+const index = [
+  ...nav.flatMap((n) => n.children.map((c) => ({ t: c.label, g: n.label, h: url(c.href) }))),
+  ...programs.map((p) => ({ t: p.title, g: '주요사업', h: url(`programs/${p.slug}/`), k: p.summary })),
+  ...faqs.map((f) => ({ t: f.q, g: '자주찾는질문', h: url('community/faq/'), k: f.a })),
+  ...news.map((n) => ({ t: n.title, g: `안전법령 및 소식 · ${n.type}`, h: url('news/'), k: n.summary })),
+  { t: '개인정보처리방침', g: '안내', h: url('privacy/') },
+  { t: '이메일무단수집거부', g: '안내', h: url('email-policy/') },
+];
+---
+<dialog class="palette" id="palette" aria-label="사이트 검색">
+  <div class="palette-input">
+    <Icon name="search" size={22} />
+    <input type="search" placeholder="메뉴, 교육, 질문을 검색하세요" aria-label="검색어" autocomplete="off" />
+    <span class="kbd">ESC</span>
+  </div>
+  <div class="palette-list" role="listbox" aria-label="검색 결과"></div>
+  <div class="palette-foot"><span>↑↓ 이동</span><span>Enter 열기</span><span>Esc 닫기</span></div>
+  <script type="application/json" id="palette-data" set:html={JSON.stringify(index)} />
+</dialog>
+
+<script>
+  type Row = { t: string; g: string; h: string; k?: string };
+  const dlg = document.getElementById('palette') as HTMLDialogElement;
+  const input = dlg.querySelector('input')!;
+  const list = dlg.querySelector('.palette-list')!;
+  const data: Row[] = JSON.parse(document.getElementById('palette-data')!.textContent || '[]');
+  let sel = 0;
+  let rows: Row[] = [];
+
+  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+  const norm = (s: string) => s.toLowerCase().replace(/\s+/g, '');
+
+  function render() {
+    const q = norm(input.value);
+    const seen = new Set<string>();
+    rows = data.filter((r) => {
+      const key = r.t + r.h;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return !q || norm(r.t + r.g + (r.k || '')).includes(q);
+    }).slice(0, 30);
+    sel = Math.min(sel, Math.max(rows.length - 1, 0));
+    list.innerHTML = rows.length
+      ? rows.map((r, i) => `<a role="option" href="${r.h}" aria-selected="${i === sel}">${esc(r.t)}<small>${esc(r.g)}</small></a>`).join('')
+      : '<div class="palette-empty">검색 결과가 없습니다.</div>';
+  }
+  function open() { input.value = ''; sel = 0; render(); dlg.showModal(); input.focus(); }
+
+  document.querySelectorAll('[data-open-palette]').forEach((b) => b.addEventListener('click', open));
+  document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); dlg.open ? dlg.close() : open(); }
+    if (e.key === '/' && !dlg.open && !(e.target as HTMLElement).closest('input,textarea,select')) { e.preventDefault(); open(); }
+  });
+  input.addEventListener('input', () => { sel = 0; render(); });
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown') { e.preventDefault(); sel = Math.min(sel + 1, rows.length - 1); render(); list.querySelector('[aria-selected=true]')?.scrollIntoView({ block: 'nearest' }); }
+    if (e.key === 'ArrowUp') { e.preventDefault(); sel = Math.max(sel - 1, 0); render(); list.querySelector('[aria-selected=true]')?.scrollIntoView({ block: 'nearest' }); }
+    if (e.key === 'Enter' && rows[sel]) { e.preventDefault(); location.href = rows[sel].h; }
+  });
+  dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+</script>

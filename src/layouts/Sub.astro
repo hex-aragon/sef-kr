@@ -1,0 +1,50 @@
+---
+import Base from './Base.astro';
+import Icon from '../components/Icon.astro';
+import { nav } from '../data/site';
+import { url, isActive } from '../lib/url';
+
+interface Props { section: string; title: string; lead?: string; description?: string }
+const { section, title, lead, description } = Astro.props;
+const group = nav.find((n) => n.label === section);
+const path = Astro.url.pathname;
+// 교육신청 하위(쿼리 기반)는 LNB 대신 페이지 내 필터로 처리
+const lnb = group && !group.children.some((c) => c.href.includes('?')) && group.children.length > 1 ? group.children : null;
+---
+<Base title={title} description={description ?? lead}>
+  <section class="sub-hero">
+    <div class="hero-grid" aria-hidden="true"></div>
+    <div class="container">
+      <nav class="breadcrumb" aria-label="현재 위치">
+        <a href={url('')}><Icon name="home" size={16} label="홈" /></a>
+        <Icon name="chevronRight" size={14} />
+        {group ? <a href={url(group.href)}>{section}</a> : <span>{section}</span>}
+        {group && section !== title && (<><Icon name="chevronRight" size={14} /><span aria-current="page">{title}</span></>)}
+      </nav>
+      <h1>{title}</h1>
+      {lead && <p>{lead}</p>}
+    </div>
+  </section>
+  {lnb && (
+    <nav class="lnb" aria-label={`${section} 하위메뉴`}>
+      <div class="container">
+        <ul>
+          {lnb.map((c) => (
+            <li><a href={url(c.href)} aria-current={isActive(path, url(c.href)) ? 'page' : undefined}>{c.label}</a></li>
+          ))}
+        </ul>
+      </div>
+    </nav>
+  )}
+  <div class="sub-body">
+    <div class="container">
+      <slot />
+    </div>
+  </div>
+  <script>
+    // 현재 LNB 탭이 보이도록 스크롤
+    const cur = document.querySelector<HTMLElement>('.lnb [aria-current]');
+    const ul = cur?.closest('ul');
+    if (cur && ul) ul.scrollLeft = cur.offsetLeft - ul.clientWidth / 2 + cur.offsetWidth / 2;
+  </script>
+</Base>

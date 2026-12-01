@@ -1,0 +1,65 @@
+---
+import Sub from '../../layouts/Sub.astro';
+import Icon from '../../components/Icon.astro';
+import { news } from '../../data/site';
+const sorted = [...news].sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
+---
+<Sub section="안전법령 및 소식" title="안전법령 및 소식" lead="안전 관련 법령과 국민안전교육진흥회의 소식을 알려드려요.">
+  <div class="board-tools">
+    <div class="seg" role="group" aria-label="분류 필터">
+      <button type="button" aria-pressed="true" data-filter="">전체</button>
+      <button type="button" aria-pressed="false" data-filter="법령">법령</button>
+      <button type="button" aria-pressed="false" data-filter="소식">소식</button>
+    </div>
+    <label class="search-field">
+      <span class="sr-only">게시글 검색</span>
+      <Icon name="search" size={18} />
+      <input type="search" placeholder="제목·내용 검색" id="board-q" />
+    </label>
+  </div>
+  <p style="color:var(--ink-3);font-size:14px;margin-bottom:12px">총 <b id="board-total" style="color:var(--ink)">{sorted.length}</b>건</p>
+  <ul class="board-list" id="board">
+    {sorted.map((n) => {
+      const inner = (
+        <>
+          <span class={`b-type ${n.type === '법령' ? 'tone-blue' : 'tone-orange'} tone-icon`}>{n.type}</span>
+          <div>
+            <h3>{n.title}{n.link && <Icon name="external" size={16} />}</h3>
+            <p>{n.summary}</p>
+          </div>
+          <time datetime={n.date}>{n.date.replaceAll('-', '.')}</time>
+        </>
+      );
+      return (
+        <li data-type={n.type} data-text={`${n.title} ${n.summary}`.toLowerCase()}>
+          {n.link
+            ? <a class="board-item" href={n.link} target="_blank" rel="noopener" aria-label={`${n.title} (새창)`}>{inner}</a>
+            : <div class="board-item">{inner}</div>}
+        </li>
+      );
+    })}
+  </ul>
+  <div class="empty" id="board-empty" hidden style="margin-top:24px"><Icon name="search" size={36} /><strong>검색 결과가 없습니다</strong><p>다른 검색어를 입력해 보세요.</p></div>
+  <script>
+    const items = [...document.querySelectorAll<HTMLElement>('#board > li')];
+    const q = document.getElementById('board-q') as HTMLInputElement;
+    const btns = [...document.querySelectorAll<HTMLButtonElement>('[data-filter]')];
+    let type = '';
+    function apply() {
+      const s = q.value.trim().toLowerCase();
+      let n = 0;
+      items.forEach((li) => {
+        const ok = (!type || li.dataset.type === type) && (!s || li.dataset.text!.includes(s));
+        li.hidden = !ok; if (ok) n++;
+      });
+      document.getElementById('board-total')!.textContent = String(n);
+      document.getElementById('board-empty')!.hidden = n > 0;
+    }
+    btns.forEach((b) => b.addEventListener('click', () => {
+      type = b.dataset.filter!;
+      btns.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      apply();
+    }));
+    q.addEventListener('input', apply);
+  </script>
+</Sub>

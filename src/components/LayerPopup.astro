@@ -1,0 +1,46 @@
+---
+/** 원본의 '오늘 하루 창 열지 않기' 레이어 팝업을 <dialog> 로 재구현 */
+import { popups } from '../data/site';
+import { url } from '../lib/url';
+const active = popups.filter((p) => p.enabled);
+---
+{active.map((p) => (
+  <dialog class="layer-popup" data-popup-id={p.id} aria-labelledby={`lp-${p.id}`}>
+    <div class="lp-visual">
+      <span class="tag">NOTICE</span>
+      <h2 id={`lp-${p.id}`}>{p.title}</h2>
+      <p>{p.body}</p>
+    </div>
+    {p.cta && (
+      <div class="lp-body">
+        <a class="btn btn-primary" href={url(p.cta.href)}>{p.cta.label}</a>
+      </div>
+    )}
+    <div class="lp-foot">
+      <label><input type="checkbox" data-popup-today /> 오늘 하루 창 열지 않기</label>
+      <button type="button" data-popup-close>닫기</button>
+    </div>
+  </dialog>
+))}
+
+<script>
+  const KEY = (id: string) => `sef:popup:${id}`;
+  const today = () => new Date().toISOString().slice(0, 10);
+  const store = {
+    get(k: string) { try { return localStorage.getItem(k); } catch { return null; } },
+    set(k: string, v: string) { try { localStorage.setItem(k, v); } catch { /* private mode */ } },
+  };
+  document.querySelectorAll<HTMLDialogElement>('dialog[data-popup-id]').forEach((dlg, i) => {
+    const id = dlg.dataset.popupId!;
+    if (store.get(KEY(id)) === today()) return;
+    const close = () => {
+      const chk = dlg.querySelector<HTMLInputElement>('[data-popup-today]');
+      if (chk?.checked) store.set(KEY(id), today());
+      dlg.close();
+    };
+    dlg.querySelector('[data-popup-close]')?.addEventListener('click', close);
+    dlg.addEventListener('cancel', (e) => { e.preventDefault(); close(); });
+    dlg.addEventListener('click', (e) => { if (e.target === dlg) close(); });
+    setTimeout(() => dlg.showModal(), 600 + i * 200);
+  });
+</script>

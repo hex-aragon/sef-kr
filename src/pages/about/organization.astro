@@ -1,0 +1,25 @@
+---
+import Sub from '../../layouts/Sub.astro';
+import Icon from '../../components/Icon.astro';
+import { org } from '../../data/site';
+---
+<Sub section="기관소개" title="조직도" lead="국민안전교육진흥회의 조직 구성입니다.">
+  <!-- 원본 조직도에 맞게 노드를 수정하세요 -->
+  <div class="org-chart" data-reveal>
+    <div class="org-node top">회장</div>
+    <div class="org-line"></div>
+    <div class="org-row">
+      <div class="org-node">사무국</div>
+    </div>
+    <div class="org-line"></div>
+    <div class="org-row">
+      <div class="org-node">교육운영</div>
+      <div class="org-node">안전사업</div>
+      <div class="org-node">대외협력</div>
+    </div>
+  </div>
+  <div class="notice-box" style="margin-top:56px">
+    <Icon name="help" size={20} />
+    <p>부서별 문의는 대표전화 <a href={`tel:${org.tel}`}><strong>{org.tel}</strong></a> 또는 <a href={`mailto:${org.email}`}>{org.email}</a>로 연락 주시면 담당자에게 연결해 드립니다.</p>
+  </div>
+</Sub>

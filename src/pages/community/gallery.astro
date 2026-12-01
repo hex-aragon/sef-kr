@@ -1,0 +1,38 @@
+---
+import Sub from '../../layouts/Sub.astro';
+import Icon from '../../components/Icon.astro';
+import { gallery, org } from '../../data/site';
+import { url } from '../../lib/url';
+---
+<Sub section="커뮤니티" title="갤러리" lead="안전교육의 현장들을 둘러보아요.">
+  {gallery.length ? (
+    <>
+      <div class="gallery-grid">
+        {gallery.map((g) => (
+          <figure data-reveal data-full={url(g.src)} tabindex="0" role="button" aria-label={`${g.title} 크게 보기`}>
+            <img src={url(g.src)} alt={g.title} loading="lazy" decoding="async" />
+            <figcaption>{g.title}<time datetime={g.date}>{g.date.replaceAll('-', '.')}</time></figcaption>
+          </figure>
+        ))}
+      </div>
+      <dialog class="lightbox" id="lightbox"><img alt="" /></dialog>
+      <script>
+        const lb = document.getElementById('lightbox') as HTMLDialogElement;
+        const img = lb.querySelector('img')!;
+        document.querySelectorAll<HTMLElement>('[data-full]').forEach((f) => {
+          const open = () => { img.src = f.dataset.full!; img.alt = f.querySelector('img')!.alt; lb.showModal(); };
+          f.addEventListener('click', open);
+          f.addEventListener('keydown', (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), open()));
+        });
+        lb.addEventListener('click', () => lb.close());
+      </script>
+    </>
+  ) : (
+    <div class="empty">
+      <Icon name="image" size={44} />
+      <strong>교육 현장 사진을 준비하고 있습니다</strong>
+      <p>곧 다양한 안전교육 현장의 모습을 소개해 드리겠습니다.</p>
+      <p style="margin-top:20px"><a class="btn btn-outline" href={org.kakao} target="_blank" rel="noopener"><Icon name="chat" size={16} />카카오톡 채널에서 소식 받기</a></p>
+    </div>
+  )}
+</Sub>

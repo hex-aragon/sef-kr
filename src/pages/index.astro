@@ -1,0 +1,283 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import { programs, quickLinks, designations, popups, org } from '../data/site';
+import { url } from '../lib/url';
+
+const slides = [
+  { tone: 'a', eyebrow: '국민 안전교육 전문기관', title: ['<em>안전</em>은 생명!', '아는 만큼 <em>안전</em>합니다.'], lead: '구조·응급처치부터 수상안전, 어린이놀이시설 안전관리까지. 국민안전교육진흥회가 생활 속 안전 역량을 함께 키웁니다.' },
+  { tone: 'b', eyebrow: '교육부 · 행정안전부 지정 기관', title: ['배움이 곧', '<em>생명</em>을 지키는 힘'], lead: '교직원 직무연수, 분야별 전문가 양성, 진로체험과 자원봉사까지 현장 중심의 안전교육을 만나보세요.' },
+];
+const tonePair: Record<string, [string, string]> = {
+  blue: ['#1f5fd1', '#0f2f66'], orange: ['#ff8a3d', '#e8540f'], teal: ['#14b8a6', '#0b6f68'], violet: ['#8b6cf0', '#4c33b8'],
+};
+const pops = popups.filter((p) => p.enabled);
+---
+<Base home>
+  <!-- HERO (원본 main-visual: 2장 슬라이드 + 이전/다음 + 1/2 카운터 + 재생/정지) -->
+  <section class="hero" aria-roledescription="carousel" aria-label="메인 비주얼">
+    <div class="hero-slides">
+      {slides.map((s, i) => (
+        <div class={`hero-slide ${i === 0 ? 'is-active' : ''}`} data-tone={s.tone} aria-hidden={i !== 0 ? 'true' : undefined}>
+          <svg class="hero-art" viewBox="0 0 1440 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            {i === 0 ? (
+              <g fill="none" stroke="#fff">
+                <circle cx="1080" cy="380" r="230" stroke-opacity=".14" stroke-width="2" />
+                <circle cx="1080" cy="380" r="320" stroke-opacity=".08" stroke-width="2" />
+                <circle cx="1080" cy="380" r="150" stroke-width="64" stroke-opacity=".9" stroke="#ff6b1a" />
+                <circle cx="1080" cy="380" r="150" stroke-width="64" stroke-dasharray="118 117.6" stroke="#fff" stroke-opacity=".95" />
+                <circle cx="1080" cy="380" r="182" stroke-opacity=".35" stroke-width="2" />
+                <circle cx="1080" cy="380" r="118" stroke-opacity=".35" stroke-width="2" />
+                <path d="M600 620c60 0 60-30 120-30s60 30 120 30 60-30 120-30 60 30 120 30 60-30 120-30 60 30 120 30 60-30 120-30" stroke-opacity=".25" stroke-width="3" />
+                <path d="M640 680c60 0 60-30 120-30s60 30 120 30 60-30 120-30 60 30 120 30 60-30 120-30 60 30 120 30" stroke-opacity=".15" stroke-width="3" />
+              </g>
+            ) : (
+              <g>
+                <path d="M1080 150 1270 220v150c0 125-84 212-190 262-106-50-190-137-190-262V220z" fill="#fff" fill-opacity=".1" stroke="#fff" stroke-opacity=".35" stroke-width="2" />
+                <path d="M1046 280h68v68h68v68h-68v68h-68v-68h-68v-68h68z" fill="#ff6b1a" />
+                <circle cx="1080" cy="390" r="300" fill="none" stroke="#fff" stroke-opacity=".08" stroke-width="2" />
+                <path d="M820 300h80l30-60 40 120 30-60h60" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" transform="translate(-80 300)" />
+              </g>
+            )}
+          </svg>
+        </div>
+      ))}
+    </div>
+    <div class="hero-grid" aria-hidden="true"></div>
+
+    <div class="container hero-inner">
+      {slides.map((s, i) => (
+        <div class="hero-copy" data-index={i} hidden={i !== 0}>
+          <span class="hero-eyebrow"><span class="dot"></span>{s.eyebrow}</span>
+          <h1 set:html={s.title.join('<br />')} />
+          <p class="hero-lead">{s.lead}</p>
+        </div>
+      ))}
+      <div class="hero-cta">
+        <a href={url('apply/')} class="btn btn-primary">교육 신청하기 <Icon name="arrowRight" size={18} /></a>
+        <a href={url('about/')} class="btn btn-ghost">기관 소개</a>
+      </div>
+    </div>
+
+    <div class="hero-controls">
+      <div class="container">
+        <button type="button" class="hero-ctrl" data-hero="prev" aria-label="이전 슬라이드"><Icon name="chevronLeft" size={18} /></button>
+        <span class="hero-count" aria-live="polite"><b data-hero-cur>1</b> / {slides.length}</span>
+        <button type="button" class="hero-ctrl" data-hero="next" aria-label="다음 슬라이드"><Icon name="chevronRight" size={18} /></button>
+        <div class="hero-progress" aria-hidden="true"><span></span></div>
+        <button type="button" class="hero-ctrl" data-hero="toggle" aria-label="자동재생 정지" aria-pressed="false">
+          <span data-ico="pause"><Icon name="pause" size={16} /></span>
+          <span data-ico="play" hidden><Icon name="play" size={16} /></span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 주요사업 탭 (원본 sec1: 7개 아이콘, hover 시 반전) -->
+  <nav class="program-dock" aria-label="주요사업 바로가기">
+    <div class="container">
+      <ul>
+        {programs.map((p) => (
+          <li class={`tone-${p.tone}`}>
+            <a href={url(`programs/${p.slug}/`)}>
+              <span class="pd-icon tone-icon"><Icon name={p.icon} size={28} /></span>
+              <span>{p.title}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </nav>
+
+  <!-- 팝업존 + 바로가기 (원본 sec2) -->
+  <section class="section">
+    <div class="container">
+      <div class="section-head" data-reveal>
+        <div>
+          <span class="eyebrow">Quick Menu</span>
+          <h2 class="section-title">필요한 정보를 빠르게 찾아보세요</h2>
+        </div>
+      </div>
+      <div class="hub">
+        <div class="popzone" data-reveal>
+          <div class="popzone-track" id="popzone-track">
+            {pops.map((p) => (
+              <article class="popzone-slide">
+                <span class="eyebrow" style="color:#ffb37a">Notice</span>
+                <h3>{p.title}</h3>
+                <p>{p.body}</p>
+                {p.cta && <a href={url(p.cta.href)} class="btn btn-primary">{p.cta.label} <Icon name="arrowRight" size={18} /></a>}
+                <Icon name="shield" class="deco" size={220} />
+              </article>
+            ))}
+            <article class="popzone-slide">
+              <span class="eyebrow" style="color:#ffb37a">Contact</span>
+              <h3>교육 문의는<br />언제든 편하게</h3>
+              <p>전화 {org.tel} · 이메일 {org.email}<br />카카오톡 채널로도 상담하실 수 있습니다.</p>
+              <a href={org.kakao} target="_blank" rel="noopener" class="btn btn-ghost">카카오톡 상담 <Icon name="external" size={16} /></a>
+              <Icon name="chat" class="deco" size={220} />
+            </article>
+          </div>
+          <div class="popzone-bar">
+            <strong>팝업존</strong>
+            <div class="dots" id="popzone-dots" role="tablist" aria-label="팝업존 슬라이드 선택"></div>
+          </div>
+        </div>
+        <div class="quick-grid">
+          {quickLinks.map((q, i) => (
+            <a href={url(q.href)} class={`quick-card tone-${q.tone}`} data-reveal style={`--d:${i * 80}ms`}>
+              <span class="qc-icon tone-icon"><Icon name={q.icon} size={26} /></span>
+              <h3>{q.title}</h3>
+              <p>{q.desc}</p>
+              <span class="qc-go">바로가기 <Icon name="arrowRight" size={16} /></span>
+            </a>
+          ))}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 공인 기관 (원본 sec3) -->
+  <section class="section-tight trust">
+    <div class="container">
+      <div class="section-head" data-reveal>
+        <div>
+          <span class="eyebrow" style="color:#ffb37a">Trusted</span>
+          <h2 class="section-title">공신력 있는 안전교육 기관</h2>
+          <p class="section-desc">국가와 공공기관이 인정한 전문성으로 교육합니다.</p>
+        </div>
+        <a href={url('community/certifications/')} class="link-more" style="color:#fff">인증 및 지정서 내역 <Icon name="arrowRight" size={18} /></a>
+      </div>
+      <ul class="trust-grid">
+        {designations.map((d, i) => (
+          <li class="trust-card" data-reveal style={`--d:${i * 80}ms`}>
+            <span class="icon-wrap"><Icon name={d.icon} size={26} /></span>
+            <p>{d.title}</p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <!-- 롤링 배너 (원본 sec4: 자동 롤링 + 이전/다음) -->
+  <section class="section">
+    <div class="container">
+      <div class="section-head" data-reveal>
+        <div>
+          <span class="eyebrow">Programs</span>
+          <h2 class="section-title">국민안전교육진흥회의 교육 프로그램</h2>
+        </div>
+        <div class="marquee-controls">
+          <button type="button" class="icon-btn" id="marquee-toggle" aria-label="롤링 일시정지" aria-pressed="false"><Icon name="pause" size={18} /></button>
+          <a href={url(`programs/${programs[0].slug}/`)} class="btn btn-outline">전체 사업 보기</a>
+        </div>
+      </div>
+    </div>
+    <div class="marquee" id="marquee">
+      {[0, 1].map((dup) => (
+        <ul class="marquee-track" aria-hidden={dup === 1 ? 'true' : undefined}>
+          {programs.map((p) => (
+            <li>
+              <a href={url(`programs/${p.slug}/`)} class="marquee-card" style={`--c1:${tonePair[p.tone][0]};--c2:${tonePair[p.tone][1]}`} tabindex={dup === 1 ? -1 : undefined}>
+                <Icon name={p.icon} size={36} />
+                <strong>{p.title}</strong>
+                <Icon name={p.icon} class="big" size={140} />
+              </a>
+            </li>
+          ))}
+        </ul>
+      ))}
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section class="section" style="padding-top:0">
+    <div class="container">
+      <div class="cta-band" data-reveal>
+        <div>
+          <h2>우리 학교·기관에 맞는 안전교육이 필요하신가요?</h2>
+          <p>교육 분류를 선택하고 신청서를 남겨주시면 담당자가 연락드립니다.</p>
+        </div>
+        <div class="cta-actions">
+          <a href={url('apply/')} class="btn btn-navy">교육 신청하기 <Icon name="arrowRight" size={18} /></a>
+          <a href={`tel:${org.tel}`} class="btn btn-ghost"><Icon name="phone" size={18} />{org.tel}</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<script>
+  // ----- HERO slider -----
+  const slides = [...document.querySelectorAll<HTMLElement>('.hero-slide')];
+  const copies = [...document.querySelectorAll<HTMLElement>('.hero-copy')];
+  const cur = document.querySelector('[data-hero-cur]')!;
+  const bar = document.querySelector<HTMLElement>('.hero-progress span')!;
+  const toggle = document.querySelector<HTMLButtonElement>('[data-hero="toggle"]')!;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const DURATION = 6000;
+  let idx = 0, playing = !reduce, t0 = performance.now(), raf = 0, elapsed = 0;
+
+  function go(n: number) {
+    idx = (n + slides.length) % slides.length;
+    slides.forEach((s, i) => { s.classList.toggle('is-active', i === idx); s.setAttribute('aria-hidden', String(i !== idx)); });
+    copies.forEach((c, i) => (c.hidden = i !== idx));
+    cur.textContent = String(idx + 1);
+    elapsed = 0; t0 = performance.now();
+  }
+  function tick(now: number) {
+    if (playing) {
+      const p = Math.min((elapsed + now - t0) / DURATION, 1);
+      bar.style.width = `${p * 100}%`;
+      if (p >= 1) go(idx + 1);
+    }
+    raf = requestAnimationFrame(tick);
+  }
+  function setPlaying(v: boolean) {
+    if (!v) elapsed += performance.now() - t0; else t0 = performance.now();
+    playing = v;
+    toggle.setAttribute('aria-pressed', String(!v));
+    toggle.setAttribute('aria-label', v ? '자동재생 정지' : '자동재생 시작');
+    toggle.querySelector<HTMLElement>('[data-ico=pause]')!.hidden = !v;
+    toggle.querySelector<HTMLElement>('[data-ico=play]')!.hidden = v;
+  }
+  document.querySelector('[data-hero="prev"]')!.addEventListener('click', () => go(idx - 1));
+  document.querySelector('[data-hero="next"]')!.addEventListener('click', () => go(idx + 1));
+  toggle.addEventListener('click', () => setPlaying(!playing));
+  setPlaying(playing);
+  raf = requestAnimationFrame(tick);
+  document.addEventListener('visibilitychange', () => { if (document.hidden && playing) setPlaying(false); });
+
+  // swipe on hero
+  let sx = 0;
+  const hero = document.querySelector<HTMLElement>('.hero')!;
+  hero.addEventListener('pointerdown', (e) => (sx = e.clientX));
+  hero.addEventListener('pointerup', (e) => { const dx = e.clientX - sx; if (Math.abs(dx) > 60) go(idx + (dx < 0 ? 1 : -1)); });
+
+  // ----- 팝업존 (scroll-snap + dots) -----
+  const track = document.getElementById('popzone-track')!;
+  const dotsWrap = document.getElementById('popzone-dots')!;
+  const pages = track.children.length;
+  dotsWrap.innerHTML = Array.from({ length: pages }, (_, i) => `<button type="button" role="tab" aria-label="${i + 1}번 슬라이드" aria-current="${i === 0}"></button>`).join('');
+  const dots = [...dotsWrap.querySelectorAll('button')];
+  dots.forEach((d, i) => d.addEventListener('click', () => track.scrollTo({ left: track.clientWidth * i, behavior: 'smooth' })));
+  track.addEventListener('scroll', () => {
+    const i = Math.round(track.scrollLeft / track.clientWidth);
+    dots.forEach((d, j) => d.setAttribute('aria-current', String(i === j)));
+  }, { passive: true });
+  let pzTimer = setInterval(() => {
+    const i = Math.round(track.scrollLeft / track.clientWidth);
+    track.scrollTo({ left: track.clientWidth * ((i + 1) % pages), behavior: 'smooth' });
+  }, 5000);
+  track.addEventListener('pointerenter', () => clearInterval(pzTimer), { once: true });
+
+  // ----- marquee 일시정지 버튼 -----
+  const mq = document.getElementById('marquee')!;
+  const mt = document.getElementById('marquee-toggle')!;
+  mt.addEventListener('click', () => {
+    const paused = mt.getAttribute('aria-pressed') !== 'true';
+    mt.setAttribute('aria-pressed', String(paused));
+    mt.setAttribute('aria-label', paused ? '롤링 재생' : '롤링 일시정지');
+    mq.querySelectorAll<HTMLElement>('.marquee-track').forEach((t) => (t.style.animationPlayState = paused ? 'paused' : ''));
+  });
+</script>
