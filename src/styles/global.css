@@ -677,7 +677,7 @@ img.img-missing { display: block; width: 100%; min-height: 160px; background: re
 [data-db-page="organization"] .prose { max-width: none; } [data-db-page="organization"] .prose img { margin-inline: auto; }
 
 /* =========================================================
-   공식기관 브랜딩: 공식 로고 · 실사 배너 · 원본 아이콘
+   공식기관 브랜딩: 공식 로고 · 실사 배너 · 사업 아이콘
    ========================================================= */
 .brand-logo { height: 42px; width: auto; display: block; }
 .site-header.is-scrolled .brand-logo { height: 36px; }
@@ -702,7 +702,7 @@ img.img-missing { display: block; width: 100%; min-height: 160px; background: re
 .hero-progress { background: rgb(255 255 255 / .3); }
 @media (max-width: 640px) { .hero::after { background: linear-gradient(0deg, rgb(4 22 16 / .85) 0%, rgb(4 22 16 / .35) 70%); } }
 
-/* 주요사업 바로가기: 원본 아이콘 */
+/* 주요사업 바로가기 아이콘 */
 .program-dock .pd-icon { background: none !important; width: 56px; height: 56px; }
 .program-dock .pd-icon img { width: 52px; height: 52px; object-fit: contain; transition: filter .3s; }
 .program-dock a:hover .pd-icon img, .program-dock a:focus-visible .pd-icon img { filter: brightness(0) invert(1); }

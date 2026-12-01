@@ -28,7 +28,7 @@ export type Program = {
   title: string;
   short: string;
   icon: string;
-  /** 원본 아이콘 (public/brand/icons) */
+  /** 사업 아이콘 (public/brand/icons) */
   img?: string;
   tone: 'blue' | 'orange' | 'teal' | 'violet';
   summary: string;
