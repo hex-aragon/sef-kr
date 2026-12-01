@@ -11,6 +11,7 @@ export default defineConfig({
   site,
   base,
   trailingSlash: 'always',
-  build: { format: 'directory' },
+  // CSS 를 HTML 에 포함: 배포 직후 캐시된 옛 HTML 이 열려도 스타일이 깨지지 않게
+  build: { format: 'directory', inlineStylesheets: 'always' },
   prefetch: { prefetchAll: true, defaultStrategy: 'hover' },
 });

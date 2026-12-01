@@ -7,6 +7,20 @@ import { url } from '../../lib/url';
 <html lang="ko">
   <head>
     <meta charset="utf-8" />
+    <script is:inline>
+      // 배포로 사라진 옛 자산(/_astro/)을 불러오지 못하면 캐시를 피해 최신 페이지로 1회 새로고침
+      (function () {
+        var K = 'sef:asset-retry', L = location;
+        if (/[?&]_v=/.test(L.search) && history.replaceState) history.replaceState(null, '', L.pathname + L.search.replace(/([?&])_v=\d+&?/, '$1').replace(/[?&]$/, '') + L.hash);
+        addEventListener('error', function (e) {
+          var t = e.target, u = t && (t.src || t.href) || '';
+          if (!t || (t.tagName !== 'SCRIPT' && t.tagName !== 'LINK') || u.indexOf('/_astro/') < 0) return;
+          try { if (sessionStorage.getItem(K)) return; sessionStorage.setItem(K, '1'); } catch (_) { return; }
+          L.replace(L.pathname + (L.search ? L.search + '&' : '?') + '_v=' + Date.now() + L.hash);
+        }, true);
+        addEventListener('load', function () { try { sessionStorage.removeItem(K); } catch (_) {} });
+      })();
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex, nofollow" />
     <title>관리자</title>
