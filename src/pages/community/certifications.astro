@@ -1,0 +1,37 @@
+---
+import Sub from '../../layouts/Sub.astro';
+import Icon from '../../components/Icon.astro';
+import Pending from '../../components/Pending.astro';
+import { designations } from '../../data/site';
+---
+<Sub section="커뮤니티" title="MOU체결, 인증 및 지정서 내역" lead="국민안전교육진흥회의 인증·지정 및 협약 현황입니다.">
+  <h2 class="section-title" style="font-size:clamp(22px,2.6vw,30px);margin-bottom:24px">인증 및 지정</h2>
+  <ul class="grid-2">
+    {designations.map((d) => (
+      <li class="feature tone-orange"><span class="f-icon tone-icon"><Icon name={d.icon} size={26} /></span><h3>{d.title}</h3></li>
+    ))}
+  </ul>
+  <h2 class="section-title" style="font-size:clamp(22px,2.6vw,30px);margin:72px 0 24px">MOU 체결 및 지정서 내역</h2>
+  <div class="gallery-grid" id="mou-list"></div>
+  <div id="mou-empty" hidden><Pending icon="file" title="협약 및 지정서 자료를 정리하고 있습니다" /></div>
+  <dialog class="lightbox" id="lightbox"><img alt="" /></dialog>
+  <script>
+    import { sb, esc, mediaUrl, fmtDate, clean, attachmentsHtml } from '../../lib/sb';
+    const box = document.getElementById('mou-list')!;
+    const lb = document.getElementById('lightbox') as HTMLDialogElement;
+    (async () => {
+      const { data } = await sb.from('posts').select('id,category,title,body,thumbnail,attachments,published_at').eq('board', 'mou').order('published_at', { ascending: false });
+      if (!data?.length) { document.getElementById('mou-empty')!.hidden = false; return; }
+      box.innerHTML = data.map((p) => `<figure${p.thumbnail ? ` data-full="${esc(mediaUrl(p.thumbnail))}" tabindex="0"` : ''}>
+        ${p.thumbnail ? `<img src="${esc(mediaUrl(p.thumbnail))}" alt="${esc(p.title)}" loading="lazy" />` : ''}
+        <figcaption>${p.category ? `<span class="chip" style="margin-bottom:6px">${esc(p.category)}</span><br/>` : ''}${esc(p.title)}<time>${fmtDate(p.published_at)}</time>
+        ${p.body ? `<div class="prose" style="font-size:14px;margin-top:8px">${clean(p.body)}</div>` : ''}${attachmentsHtml(p.attachments)}</figcaption></figure>`).join('');
+    })();
+    box.addEventListener('click', (e) => {
+      const f = (e.target as HTMLElement).closest<HTMLElement>('[data-full]');
+      if (!f || (e.target as HTMLElement).closest('a')) return;
+      lb.querySelector('img')!.src = f.dataset.full!; lb.showModal();
+    });
+    lb.addEventListener('click', () => lb.close());
+  </script>
+</Sub>

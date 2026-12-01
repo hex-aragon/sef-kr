@@ -1,0 +1,21 @@
+---
+/** pages 테이블의 HTML 본문을 불러와 표시. 본문이 없으면 slot(준비중 안내)을 그대로 둔다. */
+interface Props { slug: string }
+const { slug } = Astro.props;
+---
+<div data-db-page={slug}>
+  <div class="prose db-page-body" hidden></div>
+  <div class="db-page-fallback"><slot /></div>
+</div>
+<script>
+  import { sb, clean } from '../lib/sb';
+  document.querySelectorAll<HTMLElement>('[data-db-page]').forEach(async (el) => {
+    const { data } = await sb.from('pages').select('body').eq('slug', el.dataset.dbPage!).maybeSingle();
+    if (data?.body && data.body.replace(/<[^>]+>/g, '').trim()) {
+      const body = el.querySelector<HTMLElement>('.db-page-body')!;
+      body.innerHTML = clean(data.body);
+      body.hidden = false;
+      el.querySelector<HTMLElement>('.db-page-fallback')!.hidden = true;
+    }
+  });
+</script>

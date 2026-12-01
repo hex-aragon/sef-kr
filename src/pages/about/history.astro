@@ -1,0 +1,42 @@
+---
+import Sub from '../../layouts/Sub.astro';
+import Pending from '../../components/Pending.astro';
+const history = [
+  { key: '2021', label: '2021 – 현재' },
+  { key: '2016', label: '2016 – 2020' },
+  { key: '2009', label: '2009 – 2015' },
+];
+---
+<Sub section="기관소개" title="연혁" lead="국민안전교육진흥회가 걸어온 길입니다.">
+  <div class="seg" role="tablist" aria-label="연혁 기간" style="margin-bottom:32px">
+    {history.map((h, i) => (
+      <button type="button" role="tab" aria-selected={i === 0 ? 'true' : 'false'} aria-pressed={i === 0 ? 'true' : 'false'} aria-controls={`hist-${h.key}`} data-tab={h.key}>{h.label}</button>
+    ))}
+  </div>
+  {history.map((h, i) => (
+    <section id={`hist-${h.key}`} role="tabpanel" hidden={i !== 0} data-panel={h.key}>
+      <Pending icon="calendar" title={`${h.label} 연혁을 옮기고 있습니다`} />
+    </section>
+  ))}
+  <script>
+    const tabs = [...document.querySelectorAll<HTMLButtonElement>('[data-tab]')];
+    function show(key: string) {
+      tabs.forEach((t) => { const on = t.dataset.tab === key; t.setAttribute('aria-selected', String(on)); t.setAttribute('aria-pressed', String(on)); });
+      document.querySelectorAll<HTMLElement>('[data-panel]').forEach((p) => (p.hidden = p.dataset.panel !== key));
+    }
+    tabs.forEach((t) => t.addEventListener('click', () => { show(t.dataset.tab!); history.replaceState(null, '', `?p=${t.dataset.tab}`); }));
+    const q = new URLSearchParams(location.search).get('p');
+    if (q && tabs.some((t) => t.dataset.tab === q)) show(q);
+
+    import('../../lib/sb').then(async ({ sb, esc }) => {
+      const { data } = await sb.from('pages').select('data').eq('slug', 'history').maybeSingle();
+      const periods: { key: string; items: { year: string; events: string[] }[] }[] = data?.data?.periods ?? [];
+      periods.forEach((p) => {
+        if (!p.items?.length) return;
+        const panel = document.querySelector<HTMLElement>(`[data-panel="${p.key}"]`);
+        if (!panel) return;
+        panel.innerHTML = `<ol class="timeline">${p.items.map((it) => `<li><strong>${esc(it.year)}</strong><ul>${(it.events || []).map((e) => `<li>${esc(e)}</li>`).join('')}</ul></li>`).join('')}</ol>`;
+      });
+    });
+  </script>
+</Sub>

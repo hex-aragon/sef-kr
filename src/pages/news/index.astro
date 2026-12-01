@@ -1,0 +1,86 @@
+---
+import Sub from '../../layouts/Sub.astro';
+import Icon from '../../components/Icon.astro';
+---
+<Sub section="안전법령 및 소식" title="안전법령 및 소식" lead="안전 관련 법령과 국민안전교육진흥회의 소식을 알려드려요.">
+  <div class="board-tools">
+    <div class="seg" role="group" aria-label="분류 필터">
+      <button type="button" aria-pressed="true" data-filter="">전체</button>
+      <button type="button" aria-pressed="false" data-filter="법령">법령</button>
+      <button type="button" aria-pressed="false" data-filter="소식">소식</button>
+    </div>
+    <label class="search-field">
+      <span class="sr-only">게시글 검색</span>
+      <Icon name="search" size={18} />
+      <input type="search" placeholder="제목·내용 검색" id="board-q" />
+    </label>
+  </div>
+  <p style="color:var(--ink-3);font-size:14px;margin-bottom:12px">총 <b id="board-total" style="color:var(--ink)">-</b>건</p>
+  <ul class="board-list" id="board" aria-busy="true">
+    <li class="skeleton-row"></li><li class="skeleton-row"></li><li class="skeleton-row"></li>
+  </ul>
+  <div class="empty" id="board-empty" hidden style="margin-top:24px"><Icon name="search" size={36} /><strong>게시글이 없습니다</strong><p>다른 검색어를 입력해 보세요.</p></div>
+
+  <dialog class="course-detail" id="post-dialog" aria-labelledby="post-title">
+    <header><span class="chip" id="post-cat"></span><h2 id="post-title"></h2><p id="post-meta" style="margin-top:6px;font-size:13.5px;color:var(--ink-3)"></p></header>
+    <div class="body prose" id="post-body"></div>
+    <footer><button type="button" class="btn btn-outline btn-sm" data-close>닫기</button></footer>
+  </dialog>
+
+  <script>
+    import { sb, esc, clean, fmtDate, attachmentsHtml } from '../../lib/sb';
+    type Post = { id: number; category: string | null; title: string; summary: string | null; body: string | null; link: string | null; published_at: string; views: number; attachments: any[] };
+    const list = document.getElementById('board')!;
+    const q = document.getElementById('board-q') as HTMLInputElement;
+    const btns = [...document.querySelectorAll<HTMLButtonElement>('[data-filter]')];
+    const dlg = document.getElementById('post-dialog') as HTMLDialogElement;
+    let posts: Post[] = [];
+    let type = '';
+
+    function render() {
+      const s = q.value.trim().toLowerCase();
+      const rows = posts.filter((p) => (!type || p.category === type) && (!s || `${p.title} ${p.summary ?? ''}`.toLowerCase().includes(s)));
+      list.innerHTML = rows.map((p) => {
+        const tone = p.category === '법령' ? 'tone-blue' : 'tone-orange';
+        const inner = `<span class="b-type ${tone} tone-icon">${esc(p.category ?? '소식')}</span>
+          <div><h3>${esc(p.title)}${p.link ? ' ↗' : ''}</h3>${p.summary ? `<p>${esc(p.summary)}</p>` : ''}</div>
+          <time datetime="${esc(p.published_at)}">${fmtDate(p.published_at)}</time>`;
+        return `<li>${p.link
+          ? `<a class="board-item" href="${esc(p.link)}" target="_blank" rel="noopener" data-id="${p.id}">${inner}</a>`
+          : `<button type="button" class="board-item board-btn" data-id="${p.id}">${inner}</button>`}</li>`;
+      }).join('');
+      list.removeAttribute('aria-busy');
+      document.getElementById('board-total')!.textContent = String(rows.length);
+      document.getElementById('board-empty')!.hidden = rows.length > 0;
+    }
+
+    list.addEventListener('click', (e) => {
+      const el = (e.target as HTMLElement).closest<HTMLElement>('[data-id]');
+      if (!el) return;
+      const p = posts.find((x) => x.id === Number(el.dataset.id));
+      if (!p) return;
+      sb.rpc('increment_views', { p_table: 'posts', p_id: p.id });
+      if (p.link) return;
+      document.getElementById('post-cat')!.textContent = p.category ?? '소식';
+      document.getElementById('post-title')!.textContent = p.title;
+      document.getElementById('post-meta')!.textContent = `${fmtDate(p.published_at)} · 조회 ${p.views + 1}`;
+      document.getElementById('post-body')!.innerHTML = clean(p.body || `<p>${esc(p.summary ?? '')}</p>`) + attachmentsHtml(p.attachments);
+      dlg.showModal();
+    });
+    dlg.querySelector('[data-close]')!.addEventListener('click', () => dlg.close());
+    dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+    btns.forEach((b) => b.addEventListener('click', () => {
+      type = b.dataset.filter!;
+      btns.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      render();
+    }));
+    q.addEventListener('input', render);
+
+    (async () => {
+      const { data, error } = await sb.from('posts').select('id,category,title,summary,body,link,published_at,views,attachments')
+        .eq('board', 'news').order('published_at', { ascending: false }).order('sort', { ascending: false });
+      if (error) list.innerHTML = '<li class="board-item">게시글을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</li>';
+      else { posts = data as Post[]; render(); }
+    })();
+  </script>
+</Sub>

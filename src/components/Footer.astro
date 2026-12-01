@@ -1,0 +1,30 @@
+---
+import Icon from './Icon.astro';
+import Logo from './Logo.astro';
+import { org } from '../data/site';
+import { url } from '../lib/url';
+const year = new Date().getFullYear();
+---
+<footer class="site-footer">
+  <div class="container footer-top">
+    <div class="footer-brand">
+      <a href={url('')} class="brand"><Logo /><span class="brand-text"><strong>{org.name}</strong><small>{org.nameEn}</small></span></a>
+      <address class="footer-info" style="font-style:normal">
+        <span><Icon name="mapPin" size={16} /><b>주소</b> {org.address}</span>
+        <span><Icon name="phone" size={16} /><b>전화</b> <a href={`tel:${org.tel}`}>{org.tel}</a></span>
+        <span><Icon name="printer" size={16} /><b>팩스</b> {org.fax}</span>
+        <span><Icon name="mail" size={16} /><b>이메일</b> <a href={`mailto:${org.email}`}>{org.email}</a></span>
+      </address>
+    </div>
+    <div class="footer-links">
+      <a href={url('privacy/')} class="strong">개인정보처리방침</a>
+      <a href={url('email-policy/')}>이메일무단수집거부</a>
+      <a href={url('about/location/')}>오시는길</a>
+      <a href={org.kakao} target="_blank" rel="noopener">카카오톡 채널</a>
+    </div>
+  </div>
+  <div class="container footer-bottom">
+    <span>COPYRIGHT {org.since === year ? year : `${org.since}–${year}`} ⓒ {org.name}. ALL RIGHTS RESERVED.</span>
+    <span>안전은 생명! 아는 만큼 안전합니다.</span>
+  </div>
+</footer>

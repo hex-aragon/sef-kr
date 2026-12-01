@@ -1,0 +1,255 @@
+---
+import Sub from '../../layouts/Sub.astro';
+import Icon from '../../components/Icon.astro';
+import { applyCategories, org } from '../../data/site';
+import { url } from '../../lib/url';
+---
+<Sub section="교육신청" title="교육신청" lead="진행 중인 연수 과정을 확인하고 신청서를 작성해 주세요. 담당자가 확인 후 연락드립니다.">
+  <nav class="cat-tabs" aria-label="교육 분류">
+    <a href={url('apply/')} data-cat="" aria-current="page">전체</a>
+    {applyCategories.map((c) => <a href={url(`apply/?category=${encodeURIComponent(c)}`)} data-cat={c}>{c}</a>)}
+  </nav>
+  <div class="board-tools">
+    <p style="color:var(--ink-3);font-size:14px">전체 <b id="course-total" style="color:var(--ink)">-</b>건</p>
+    <label class="search-field">
+      <span class="sr-only">연수 과정 검색</span>
+      <Icon name="search" size={18} />
+      <input type="search" id="course-q" placeholder="과정명·지사 검색" />
+    </label>
+  </div>
+  <table class="course-table">
+    <caption class="sr-only">연수 과정 목록</caption>
+    <thead><tr><th scope="col">구분</th><th scope="col">지사</th><th scope="col">연수과정명</th><th scope="col">연수기간</th><th scope="col">접수기간</th><th scope="col">연수장소</th><th scope="col">정원</th><th scope="col">비고</th></tr></thead>
+    <tbody id="course-rows"><tr><td colspan="8"><div class="skeleton-row"></div></td></tr></tbody>
+  </table>
+  <div class="course-cards" id="course-cards"></div>
+  <div class="empty" id="course-empty" hidden style="margin-top:8px">
+    <Icon name="calendar" size={36} />
+    <strong>현재 모집 중인 과정이 없습니다</strong>
+    <p>아래 신청서로 교육을 요청하시면 일정이 잡히는 대로 안내해 드립니다.</p>
+  </div>
+
+  <dialog class="course-detail" id="course-dialog" aria-labelledby="course-dlg-title">
+    <header><span class="chip" id="course-dlg-cat"></span><h2 id="course-dlg-title"></h2></header>
+    <div class="body">
+      <dl class="info-list" style="margin:0" id="course-dlg-info"></dl>
+      <div id="course-dlg-detail"></div>
+    </div>
+    <footer>
+      <button type="button" class="btn btn-outline btn-sm" data-close-course>닫기</button>
+      <a class="btn btn-primary btn-sm" href="#apply-form" id="course-dlg-apply">이 과정 신청하기</a>
+    </footer>
+  </dialog>
+
+  <h2 class="section-title" style="font-size:clamp(22px,2.6vw,30px);margin:72px 0 24px" id="apply-title">교육 신청서</h2>
+  <div class="program-layout">
+    <form class="card form" id="apply-form" novalidate data-to={org.email}>
+      <fieldset class="field" style="border:0;padding:0;margin:0">
+        <legend class="label" style="margin-bottom:10px">교육 분류 <span class="req">*</span></legend>
+        <div class="cat-pills">
+          {applyCategories.map((c, i) => (
+            <label><input type="radio" name="category" value={c} required checked={i === 0} /><span>{c}</span></label>
+          ))}
+        </div>
+      </fieldset>
+      <div class="form-row">
+        <div class="field">
+          <label for="f-name">신청자(담당자) 성함 <span class="req">*</span></label>
+          <input id="f-name" name="name" required autocomplete="name" placeholder="홍길동" />
+          <span class="err">성함을 입력해 주세요.</span>
+        </div>
+        <div class="field">
+          <label for="f-org">소속 (학교·기관)</label>
+          <input id="f-org" name="organization" autocomplete="organization" placeholder="○○초등학교" />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="field">
+          <label for="f-tel">연락처 <span class="req">*</span></label>
+          <input id="f-tel" name="tel" type="tel" required inputmode="tel" autocomplete="tel" placeholder="010-0000-0000" pattern="[0-9]+(?:(?: |-)?[0-9]+)*" minlength="9" maxlength="14" />
+          <span class="err">올바른 연락처를 입력해 주세요.</span>
+        </div>
+        <div class="field">
+          <label for="f-email">이메일</label>
+          <input id="f-email" name="email" type="email" autocomplete="email" placeholder="name@example.com" />
+          <span class="err">올바른 이메일 형식이 아닙니다.</span>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="field">
+          <label for="f-count">예상 인원</label>
+          <input id="f-count" name="count" type="number" min="1" inputmode="numeric" placeholder="예: 30" />
+        </div>
+        <div class="field">
+          <label for="f-date">희망 일자</label>
+          <input id="f-date" name="date" type="date" />
+        </div>
+      </div>
+      <div class="field">
+        <label for="f-msg">요청사항</label>
+        <textarea id="f-msg" name="message" maxlength="2000" placeholder="교육 장소, 대상, 희망 시간 등 자유롭게 적어 주세요."></textarea>
+        <span class="hint"><span data-count>0</span> / 2000자</span>
+      </div>
+      <label class="consent">
+        <input type="checkbox" name="agree" required />
+        <span><strong>[필수] 개인정보 수집·이용 동의</strong><br />수집 항목: 성함, 소속, 연락처, 이메일 / 목적: 교육 신청 확인 및 안내 / 보유 기간: 목적 달성 후 즉시 파기 (<a href="../privacy/" style="text-decoration:underline">개인정보처리방침</a>)</span>
+      </label>
+      <button class="btn btn-primary" type="submit" style="justify-self:start;min-width:200px">신청서 보내기 <Icon name="arrowRight" size={18} /></button>
+
+      <div class="form-result notice-box" id="apply-ok" role="status">
+        <Icon name="check" size={20} />
+        <div>
+          <strong>교육 신청이 접수되었습니다.</strong>
+          <p style="margin-top:6px">담당자가 확인 후 입력하신 연락처로 안내드리겠습니다. 급한 문의는 <a href={`tel:${org.tel}`}><b>{org.tel}</b></a>로 연락 주세요.</p>
+        </div>
+      </div>
+      <div class="form-result notice-box" id="apply-fail" role="alert" style="background:#fff7ed;border-color:#fed7aa;color:#7c2d12">
+        <Icon name="help" size={20} />
+        <div>
+          <strong id="apply-fail-msg">온라인 접수에 실패했습니다.</strong>
+          <p style="margin-top:6px">아래 버튼으로 메일 또는 전화로 접수해 주세요. 작성하신 내용은 그대로 유지됩니다.</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+            <a class="btn btn-outline" id="apply-mailto" href="#"><Icon name="mail" size={16} />메일로 접수</a>
+            <button type="button" class="btn btn-outline" data-copy-apply><Icon name="copy" size={16} />신청 내용 복사</button>
+            <a class="btn btn-outline" href={`tel:${org.tel}`}><Icon name="phone" size={16} />전화 접수</a>
+          </div>
+        </div>
+      </div>
+    </form>
+
+    <aside class="aside-card">
+      <div class="card" style="display:grid;gap:12px">
+        <strong style="font-size:18px">신청 절차</strong>
+        <ol style="display:grid;gap:14px;counter-reset:s">
+          {['신청서 작성', '담당자 확인 및 연락', '일정·장소 협의', '교육 진행'].map((s, i) => (
+            <li style="display:flex;gap:12px;align-items:center"><span class="chip" style="background:var(--brand-900);color:#fff;border:0;width:32px;height:32px;justify-content:center;padding:0">{i + 1}</span>{s}</li>
+          ))}
+        </ol>
+      </div>
+      <div class="card" style="display:grid;gap:10px">
+        <strong>빠른 문의</strong>
+        <a class="btn btn-outline" href={`tel:${org.tel}`}><Icon name="phone" size={18} />{org.tel}</a>
+        <a class="btn btn-outline" href={org.kakao} target="_blank" rel="noopener"><Icon name="chat" size={18} />카카오톡 상담</a>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    import { sb, esc, clean, attachmentsHtml } from '../../lib/sb';
+    type Course = { id: number; category: string; branch: string | null; title: string; period: string | null; apply_period: string | null; place: string | null; capacity: string | null; detail: string | null; attachments: any[]; status: string; legacy_idx: number | null };
+    const params = new URLSearchParams(location.search);
+    const cat = (params.get('category') || '').replace('수사구조사', '수상구조사');
+    const q = document.getElementById('course-q') as HTMLInputElement;
+    const rowsEl = document.getElementById('course-rows')!;
+    const cardsEl = document.getElementById('course-cards')!;
+    const dlg = document.getElementById('course-dialog') as HTMLDialogElement;
+    const form = document.getElementById('apply-form') as HTMLFormElement;
+    let courses: Course[] = [];
+    let selectedCourse: Course | null = null;
+
+    document.querySelectorAll<HTMLAnchorElement>('.cat-tabs a').forEach((a) => {
+      if (a.dataset.cat === cat) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
+    const curTab = document.querySelector<HTMLElement>('.cat-tabs [aria-current]');
+    const tabBar = document.querySelector<HTMLElement>('.cat-tabs')!;
+    if (curTab) tabBar.scrollLeft = curTab.offsetLeft - tabBar.clientWidth / 2 + curTab.offsetWidth / 2;
+
+    const badge = (c: Course) => c.status === 'closed' ? ' <span class="chip" style="font-size:12px;padding:2px 8px">마감</span>' : '';
+    function render() {
+      const s = q.value.trim().toLowerCase();
+      const list = courses.filter((c) => (!cat || c.category === cat) && (!s || `${c.title} ${c.branch ?? ''} ${c.place ?? ''}`.toLowerCase().includes(s)));
+      rowsEl.innerHTML = list.map((c, i) => `<tr><td class="num">${list.length - i}</td><td>${esc(c.branch)}</td><td class="t">${esc(c.title)}${badge(c)}</td>
+        <td class="num">${esc((c.period ?? '').replace('~', ' ~ '))}</td><td class="num">${esc((c.apply_period ?? '').replace('~', ' ~ '))}</td>
+        <td>${esc(c.place)}</td><td>${esc(c.capacity)}</td><td><button type="button" class="btn btn-outline btn-sm" data-open="${c.id}">내용보기</button></td></tr>`).join('');
+      cardsEl.innerHTML = list.map((c) => `<article class="course-card"><span class="branch">${esc(c.branch)}</span><h3>${esc(c.title)}${badge(c)}</h3>
+        <dl><dt>연수기간</dt><dd>${esc(c.period)}</dd><dt>접수기간</dt><dd>${esc(c.apply_period)}</dd><dt>연수장소</dt><dd>${esc(c.place)}</dd><dt>정원</dt><dd>${esc(c.capacity)}</dd></dl>
+        <button type="button" class="btn btn-outline btn-sm" style="justify-self:start" data-open="${c.id}">내용보기</button></article>`).join('');
+      document.getElementById('course-total')!.textContent = String(list.length);
+      document.getElementById('course-empty')!.hidden = list.length > 0;
+    }
+    function open(c: Course) {
+      selectedCourse = c;
+      document.getElementById('course-dlg-cat')!.textContent = c.category;
+      document.getElementById('course-dlg-title')!.textContent = c.title;
+      document.getElementById('course-dlg-info')!.innerHTML = [['지사', c.branch], ['연수기간', c.period], ['접수기간', c.apply_period], ['연수장소', c.place], ['정원', c.capacity]]
+        .map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('');
+      document.getElementById('course-dlg-detail')!.innerHTML = c.detail
+        ? `<div class="prose">${clean(c.detail)}</div>${attachmentsHtml(c.attachments)}`
+        : `<p class="notice-box" style="margin:0">세부 안내문은 준비 중입니다. 대표전화로 문의해 주세요.</p>${attachmentsHtml(c.attachments)}`;
+      (document.getElementById('course-dlg-apply') as HTMLElement).hidden = c.status === 'closed';
+      sb.rpc('increment_views', { p_table: 'courses', p_id: c.id });
+      dlg.showModal();
+    }
+    document.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLElement>('[data-open]');
+      if (b) { const c = courses.find((x) => x.id === Number(b.dataset.open)); if (c) open(c); }
+    });
+    dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+    dlg.querySelector('[data-close-course]')!.addEventListener('click', () => dlg.close());
+    document.getElementById('course-dlg-apply')!.addEventListener('click', (e) => {
+      e.preventDefault();
+      const r = [...form.querySelectorAll<HTMLInputElement>('input[name=category]')].find((i) => i.value === selectedCourse?.category);
+      if (r) r.checked = true;
+      form.dataset.courseId = String(selectedCourse?.id ?? '');
+      dlg.close();
+      document.getElementById('apply-title')!.scrollIntoView({ behavior: 'smooth' });
+    });
+    q.addEventListener('input', render);
+
+    (async () => {
+      const { data, error } = await sb.from('courses').select('id,category,branch,title,period,apply_period,place,capacity,detail,attachments,status,legacy_idx')
+        .order('sort', { ascending: false }).order('id', { ascending: false });
+      if (error) { rowsEl.innerHTML = '<tr><td colspan="8">과정 목록을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</td></tr>'; return; }
+      courses = data as Course[];
+      render();
+      // 이전 상세 링크 호환: ?mode=view&idx=
+      const idx = Number(params.get('idx'));
+      if (params.get('mode') === 'view' && idx) { const c = courses.find((x) => x.legacy_idx === idx || x.id === idx); if (c) open(c); }
+    })();
+
+    // ---------- 신청서 ----------
+    const ok = document.getElementById('apply-ok')!;
+    const fail = document.getElementById('apply-fail')!;
+    if (cat) { const r = [...form.querySelectorAll<HTMLInputElement>('input[name=category]')].find((i) => i.value === cat); if (r) r.checked = true; }
+    const msg = form.querySelector('textarea')!;
+    const counter = form.querySelector('[data-count]')!;
+    msg.addEventListener('input', () => (counter.textContent = String(msg.value.length)));
+    const KEY = 'sef:apply-draft';
+    try {
+      const d = JSON.parse(sessionStorage.getItem(KEY) || 'null');
+      if (d) for (const [k, v] of Object.entries(d)) { const el = form.elements.namedItem(k) as HTMLInputElement | null; if (el && 'value' in el && el.type !== 'radio' && el.type !== 'checkbox') el.value = String(v); }
+    } catch { /* noop */ }
+    form.addEventListener('input', () => { try { sessionStorage.setItem(KEY, JSON.stringify(Object.fromEntries(new FormData(form)))); } catch { /* noop */ } });
+
+    let mailBody = '';
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      ok.classList.remove('is-on'); fail.classList.remove('is-on');
+      if (!form.checkValidity()) { form.reportValidity(); form.querySelector<HTMLElement>(':invalid')?.focus(); return; }
+      const f = Object.fromEntries(new FormData(form)) as Record<string, string>;
+      const btn = form.querySelector<HTMLButtonElement>('button[type=submit]')!;
+      btn.disabled = true;
+      const row = {
+        category: f.category, course_id: form.dataset.courseId ? Number(form.dataset.courseId) : null,
+        name: f.name.trim(), organization: f.organization?.trim() || null, tel: f.tel.trim(), email: f.email?.trim() || null,
+        headcount: f.count ? Number(f.count) : null, preferred_date: f.date || null, message: f.message?.trim() || null, agree: true,
+      };
+      const { error } = await sb.from('applications').insert(row);
+      btn.disabled = false;
+      if (!error) {
+        ok.classList.add('is-on'); ok.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        form.reset(); delete form.dataset.courseId; counter.textContent = '0';
+        try { sessionStorage.removeItem(KEY); } catch { /* noop */ }
+        return;
+      }
+      mailBody = [`[교육 분류] ${f.category}`, `[성함] ${f.name}`, `[소속] ${f.organization || '-'}`, `[연락처] ${f.tel}`, `[이메일] ${f.email || '-'}`,
+        `[예상 인원] ${f.count || '-'}`, `[희망 일자] ${f.date || '-'}`, '[요청사항]', f.message || '-', '', '개인정보 수집·이용에 동의합니다.'].join('\n');
+      document.getElementById('apply-fail-msg')!.textContent = error.message.includes('잠시 후') ? '짧은 시간에 신청이 많아 접수가 제한되었습니다.' : '온라인 접수에 실패했습니다.';
+      (document.getElementById('apply-mailto') as HTMLAnchorElement).href = `mailto:${form.dataset.to}?subject=${encodeURIComponent(`[교육신청] ${f.category} - ${f.name}`)}&body=${encodeURIComponent(mailBody)}`;
+      fail.classList.add('is-on'); fail.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+    form.querySelector('[data-copy-apply]')!.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(mailBody); (window as any).toast('신청 내용을 복사했습니다'); } catch { (window as any).toast('복사에 실패했습니다'); }
+    });
+  </script>
+</Sub>

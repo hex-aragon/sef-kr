@@ -1,0 +1,29 @@
+---
+import Sub from '../../layouts/Sub.astro';
+import Icon from '../../components/Icon.astro';
+import { org } from '../../data/site';
+import { url } from '../../lib/url';
+---
+<Sub section="커뮤니티" title="자주찾는질문" lead="국민안전교육진흥회의 모든 질문들을 알려드려요.">
+  <div class="faq" id="faq" aria-busy="true"><div class="skeleton-row"></div><div class="skeleton-row"></div></div>
+  <div class="cta-band" style="margin-top:64px">
+    <div><h2>찾는 답변이 없으신가요?</h2><p>전화나 카카오톡으로 편하게 문의해 주세요.</p></div>
+    <div class="cta-actions">
+      <a class="btn btn-navy" href={`tel:${org.tel}`}><Icon name="phone" size={18} />{org.tel}</a>
+      <a class="btn btn-ghost" href={url('apply/')}>교육 신청하기</a>
+    </div>
+  </div>
+  <script>
+    import { sb, esc, clean } from '../../lib/sb';
+    const box = document.getElementById('faq')!;
+    const chevron = '<svg class="icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+    (async () => {
+      const { data, error } = await sb.from('posts').select('id,title,body').eq('board', 'faq').order('sort', { ascending: false }).order('id');
+      box.removeAttribute('aria-busy');
+      if (error || !data?.length) { box.innerHTML = '<p class="empty">등록된 질문이 없습니다.</p>'; return; }
+      box.innerHTML = data.map((f, i) => `<details name="faq"${i === 0 ? ' open' : ''}><summary><span class="q">Q</span>${esc(f.title)}${chevron}</summary><div class="a">${clean(f.body)}</div></details>`).join('');
+      const ld = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: data.map((f) => ({ '@type': 'Question', name: f.title, acceptedAnswer: { '@type': 'Answer', text: (f.body ?? '').replace(/<[^>]+>/g, '') } })) };
+      const s = document.createElement('script'); s.type = 'application/ld+json'; s.textContent = JSON.stringify(ld); document.head.append(s);
+    })();
+  </script>
+</Sub>
