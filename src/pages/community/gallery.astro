@@ -4,39 +4,84 @@ import Icon from '../../components/Icon.astro';
 import { org } from '../../data/site';
 ---
 <Sub section="커뮤니티" title="갤러리" lead="안전교육의 현장들을 둘러보아요.">
+  <div class="board-tools">
+    <p style="color:var(--ink-3);font-size:14px">전체 <b id="g-total" style="color:var(--ink)">-</b>건</p>
+    <label class="search-field">
+      <span class="sr-only">갤러리 검색</span>
+      <Icon name="search" size={18} />
+      <input type="search" id="g-q" placeholder="학교명·교육명 검색" />
+    </label>
+  </div>
   <div class="gallery-grid" id="gallery" aria-busy="true"></div>
+  <nav class="g-pager" id="g-pager" aria-label="갤러리 페이지"></nav>
   <div class="empty" id="gallery-empty" hidden>
     <Icon name="image" size={44} />
-    <strong>교육 현장 사진을 준비하고 있습니다</strong>
-    <p>곧 다양한 안전교육 현장의 모습을 소개해 드리겠습니다.</p>
+    <strong>게시물이 없습니다</strong>
+    <p>다른 검색어를 입력해 보세요.</p>
     <p style="margin-top:20px"><a class="btn btn-outline" href={org.kakao} target="_blank" rel="noopener"><Icon name="chat" size={16} />카카오톡 채널에서 소식 받기</a></p>
   </div>
-  <dialog class="lightbox" id="lightbox"><img alt="" /><p class="lb-cap"></p></dialog>
+  <dialog class="g-dialog" id="g-dialog" aria-labelledby="g-title">
+    <header>
+      <div><h2 id="g-title"></h2><p class="meta" id="g-meta"></p></div>
+      <button type="button" class="icon-btn" data-close aria-label="닫기"><Icon name="x" size={20} /></button>
+    </header>
+    <div class="g-body"><div class="g-imgs" id="g-imgs"></div><div class="prose" id="g-text" style="margin-top:20px;max-width:none"></div></div>
+  </dialog>
   <script>
-    import { sb, esc, mediaUrl, fmtDate } from '../../lib/sb';
+    import { sb, esc, mediaUrl, fmtDate, clean } from '../../lib/sb';
+    type G = { id: number; title: string; taken_on: string | null; image_path: string; images: string[] | null; body: string | null; views: number; legacy_idx: number | null };
+    const PER = 12;
     const box = document.getElementById('gallery')!;
-    const lb = document.getElementById('lightbox') as HTMLDialogElement;
-    const img = lb.querySelector('img')!;
-    let items: { id: number; title: string; taken_on: string | null; image_path: string; width: number | null; height: number | null }[] = [];
-    let cur = 0;
-    function show(i: number) {
-      cur = (i + items.length) % items.length;
-      img.src = mediaUrl(items[cur].image_path); img.alt = items[cur].title;
-      lb.querySelector('.lb-cap')!.textContent = `${items[cur].title} ${items[cur].taken_on ? '· ' + fmtDate(items[cur].taken_on) : ''} (${cur + 1}/${items.length})`;
-      if (!lb.open) lb.showModal();
-    }
-    (async () => {
-      const { data } = await sb.from('gallery').select('id,title,taken_on,image_path,width,height').order('sort', { ascending: false }).order('taken_on', { ascending: false, nullsFirst: false });
+    const pager = document.getElementById('g-pager')!;
+    const q = document.getElementById('g-q') as HTMLInputElement;
+    const dlg = document.getElementById('g-dialog') as HTMLDialogElement;
+    let items: G[] = [];
+    let page = 1;
+    const imgsOf = (g: G) => (g.images?.length ? g.images : [g.image_path]).filter(Boolean);
+    const filtered = () => { const s = q.value.trim().toLowerCase(); return items.filter((g) => !s || `${g.title} ${(g.body ?? '').replace(/<[^>]+>/g, '')}`.toLowerCase().includes(s)); };
+    function render() {
+      const list = filtered();
+      const pages = Math.max(1, Math.ceil(list.length / PER));
+      page = Math.min(page, pages);
+      const cur = list.slice((page - 1) * PER, page * PER);
+      document.getElementById('g-total')!.textContent = String(list.length);
+      document.getElementById('gallery-empty')!.hidden = list.length > 0;
       box.removeAttribute('aria-busy');
-      items = data ?? [];
-      if (!items.length) { document.getElementById('gallery-empty')!.hidden = false; return; }
-      box.innerHTML = items.map((g, i) => `<figure data-i="${i}" tabindex="0" role="button" aria-label="${esc(g.title)} 크게 보기">
-        <img src="${esc(mediaUrl(g.image_path))}" alt="${esc(g.title)}" loading="lazy" decoding="async"${g.width ? ` width="${g.width}" height="${g.height}"` : ''} />
-        <figcaption>${esc(g.title)}<time>${fmtDate(g.taken_on)}</time></figcaption></figure>`).join('');
+      box.innerHTML = cur.map((g) => {
+        const imgs = imgsOf(g);
+        return `<figure data-id="${g.id}" tabindex="0" role="button" aria-label="${esc(g.title)} 보기">
+          <img src="${esc(mediaUrl(imgs[0]))}" alt="${esc(g.title)}" loading="lazy" decoding="async" />
+          ${imgs.length > 1 ? `<span class="g-count">${imgs.length}장</span>` : ''}
+          <figcaption>${esc(g.title)}<time>${fmtDate(g.taken_on)}</time></figcaption></figure>`;
+      }).join('');
+      // 페이지 번호 (현재 기준 앞뒤 4개)
+      const from = Math.max(1, page - 4), to = Math.min(pages, from + 8);
+      const btn = (p: number, label = String(p)) => `<button type="button" data-p="${p}"${p === page ? ' aria-current="page"' : ''}>${label}</button>`;
+      pager.innerHTML = pages > 1 ? `${page > 1 ? btn(page - 1, '‹') : ''}${Array.from({ length: to - from + 1 }, (_, i) => btn(from + i)).join('')}${page < pages ? btn(page + 1, '›') : ''}` : '';
+    }
+    function open(g: G) {
+      document.getElementById('g-title')!.textContent = g.title;
+      document.getElementById('g-meta')!.textContent = `${fmtDate(g.taken_on)} · 조회 ${(g.views ?? 0) + 1}`;
+      document.getElementById('g-imgs')!.innerHTML = imgsOf(g).map((p) => `<img src="${esc(mediaUrl(p))}" alt="${esc(g.title)}" loading="lazy" />`).join('');
+      document.getElementById('g-text')!.innerHTML = clean(g.body);
+      sb.rpc('increment_views', { p_table: 'gallery', p_id: g.id });
+      dlg.showModal();
+      dlg.querySelector('.g-body')!.scrollTop = 0;
+    }
+    box.addEventListener('click', (e) => { const f = (e.target as HTMLElement).closest<HTMLElement>('[data-id]'); if (f) open(items.find((x) => x.id === Number(f.dataset.id))!); });
+    box.addEventListener('keydown', (e) => { const f = (e.target as HTMLElement).closest<HTMLElement>('[data-id]'); if (f && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); f.click(); } });
+    pager.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-p]'); if (b) { page = Number(b.dataset.p); render(); box.scrollIntoView({ behavior: 'smooth', block: 'start' }); } });
+    q.addEventListener('input', () => { page = 1; render(); });
+    dlg.querySelector('[data-close]')!.addEventListener('click', () => dlg.close());
+    dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+    (async () => {
+      const { data } = await sb.from('gallery').select('id,title,taken_on,image_path,images,body,views,legacy_idx')
+        .order('sort', { ascending: false }).order('taken_on', { ascending: false, nullsFirst: false }).order('legacy_idx', { ascending: false, nullsFirst: true });
+      items = (data ?? []) as G[];
+      render();
+      const idx = Number(new URLSearchParams(location.search).get('idx'));
+      const hit = idx && (items.find((g) => g.legacy_idx === idx) ?? items.find((g) => g.id === idx));
+      if (hit) open(hit);
     })();
-    box.addEventListener('click', (e) => { const f = (e.target as HTMLElement).closest<HTMLElement>('[data-i]'); if (f) show(Number(f.dataset.i)); });
-    box.addEventListener('keydown', (e) => { const f = (e.target as HTMLElement).closest<HTMLElement>('[data-i]'); if (f && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); show(Number(f.dataset.i)); } });
-    lb.addEventListener('click', (e) => { if (e.target === lb || e.target === img) lb.close(); });
-    document.addEventListener('keydown', (e) => { if (!lb.open) return; if (e.key === 'ArrowRight') show(cur + 1); if (e.key === 'ArrowLeft') show(cur - 1); });
   </script>
 </Sub>

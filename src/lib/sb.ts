@@ -23,9 +23,27 @@ export const mediaUrl = (path?: string | null) => {
 export const esc = (s: unknown) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
+/** 본문 안의 @media/·@site/ 자리표시를 실제 주소로 바꾼다 */
+const resolveRefs = (html: string) =>
+  html
+    .replace(/(src|href)="@media\/([^"]+)"/g, (_, a, p) => `${a}="${mediaUrl(p)}"`)
+    .replace(/href="@site\/([^"]*)"/g, (_, p) => `href="${siteLink(p)}"`);
+
 /** 관리자가 작성한 HTML 을 안전하게 정화 */
 export const clean = (html?: string | null) =>
-  DOMPurify.sanitize(html ?? '', { ADD_ATTR: ['target', 'rel'], FORBID_TAGS: ['style', 'form', 'input'] });
+  DOMPurify.sanitize(resolveRefs(html ?? ''), { ADD_ATTR: ['target', 'rel', 'loading'], FORBID_TAGS: ['style', 'form', 'input'] });
+
+/** 아직 업로드되지 않은(깨진) 이미지는 숨기고 자리만 남긴다 */
+if (typeof window !== 'undefined') {
+  addEventListener('error', (e) => {
+    const t = e.target as HTMLElement;
+    if (t instanceof HTMLImageElement && !t.dataset.broken) {
+      t.dataset.broken = '1';
+      t.removeAttribute('src');
+      t.classList.add('img-missing');
+    }
+  }, true);
+}
 
 /** 사이트 내부 링크(상대경로)를 base 경로에 맞춤 */
 export const siteLink = (href?: string | null) => {

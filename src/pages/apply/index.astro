@@ -204,7 +204,7 @@ import { url } from '../../lib/url';
       render();
       // 이전 상세 링크 호환: ?mode=view&idx=
       const idx = Number(params.get('idx'));
-      if (params.get('mode') === 'view' && idx) { const c = courses.find((x) => x.legacy_idx === idx || x.id === idx); if (c) open(c); }
+      if (params.get('mode') === 'view' && idx) { const c = courses.find((x) => x.legacy_idx === idx) ?? courses.find((x) => x.id === idx); if (c) open(c); }
     })();
 
     // ---------- 신청서 ----------

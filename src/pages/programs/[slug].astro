@@ -3,6 +3,7 @@ import Sub from '../../layouts/Sub.astro';
 import Icon from '../../components/Icon.astro';
 import { programs, org, type Program } from '../../data/site';
 import { url } from '../../lib/url';
+import DbPage from '../../components/DbPage.astro';
 
 export function getStaticPaths() {
   return programs.map((p) => ({ params: { slug: p.slug }, props: { p } }));
@@ -22,7 +23,8 @@ const applyHref = p.applyCategory ? url(`apply/?category=${encodeURIComponent(p.
         <span class="ring" style="width:95%;aspect-ratio:1"></span>
         <Icon name={p.icon} class="big" size={200} />
       </div>
-      <div class="prose" style="margin-top:48px" data-reveal>
+      <div style="margin-top:48px"><DbPage slug={`program-${p.slug}`}>
+      <div class="prose" data-reveal>
         <h2>사업 개요</h2>
         <p>{p.summary}</p>
         <h3>교육 대상</h3>
@@ -34,6 +36,7 @@ const applyHref = p.applyCategory ? url(`apply/?category=${encodeURIComponent(p.
           {p.external && <li>본 사업은 외부 공공 플랫폼과 연계하여 운영됩니다.</li>}
         </ul>
       </div>
+      </DbPage></div>
     </div>
     <aside class="aside-card">
       <div class="card" style="display:grid;gap:14px">

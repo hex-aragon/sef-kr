@@ -77,10 +77,15 @@ import Icon from '../../components/Icon.astro';
     q.addEventListener('input', render);
 
     (async () => {
-      const { data, error } = await sb.from('posts').select('id,category,title,summary,body,link,published_at,views,attachments')
+      const { data, error } = await sb.from('posts').select('id,category,title,summary,body,link,published_at,views,attachments,legacy_idx')
         .eq('board', 'news').order('published_at', { ascending: false }).order('sort', { ascending: false });
       if (error) list.innerHTML = '<li class="board-item">게시글을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</li>';
-      else { posts = data as Post[]; render(); }
+      else {
+        posts = data as Post[]; render();
+        const idx = Number(new URLSearchParams(location.search).get('idx'));
+        const hit = idx && (posts.find((p: any) => p.legacy_idx === idx) ?? posts.find((p) => p.id === idx));
+        if (hit) list.querySelector<HTMLElement>(`[data-id="${hit.id}"]`)?.click();
+      }
     })();
   </script>
 </Sub>

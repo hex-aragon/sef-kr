@@ -643,3 +643,21 @@ a.partner-card:hover, a.partner-card:focus-visible { border-color: var(--brand-5
 .partners-track > li.skeleton-row { height: 92px; margin: 0; }
 @media (max-width: 1080px) { .partners-track { grid-auto-columns: calc((100% - 16px * 3) / 4); } }
 @media (max-width: 760px) { .partners-track { grid-auto-columns: calc((100% - 16px * 1) / 2.3); } }
+
+/* 업로드 전 이미지 자리 */
+img.img-missing { display: block; width: 100%; min-height: 160px; background: repeating-linear-gradient(45deg, var(--surface-2) 0 12px, #edf4f0 12px 24px); border-radius: 12px; }
+.prose img { display: block; margin: 16px auto; }
+.prose h3 { color: var(--brand-900); }
+.prose table { margin: 16px 0; font-size: 15px; } .prose th { background: var(--surface-2); }
+.gallery-grid .g-count { position: absolute; top: 10px; right: 10px; background: rgb(4 40 28 / .7); color: #fff; font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 99px; }
+.gallery-grid figure { position: relative; }
+.g-dialog { border: 0; padding: 0; border-radius: 20px; width: min(920px, calc(100vw - 24px)); max-height: 92vh; box-shadow: var(--shadow-lg); color: var(--ink);
+  &::backdrop { background: rgb(4 40 28 / .8); backdrop-filter: blur(4px); }
+  & header { display: flex; justify-content: space-between; gap: 12px; align-items: start; padding: 20px 24px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: #fff; z-index: 1; }
+  & h2 { font-size: 19px; font-weight: 800; letter-spacing: -.02em; line-height: 1.4; }
+  & .meta { font-size: 13px; color: var(--ink-3); margin-top: 4px; }
+  & .g-body { padding: 20px 24px 28px; overflow-y: auto; }
+  & .g-imgs { display: grid; gap: 12px; } & .g-imgs img { width: 100%; border-radius: 12px; } }
+.g-pager { display: flex; justify-content: center; gap: 6px; margin-top: 32px; flex-wrap: wrap; }
+.g-pager button { min-width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--line); background: #fff; font-weight: 600; cursor: pointer;
+  &[aria-current='page'] { background: var(--brand-900); color: #fff; border-color: var(--brand-900); } }
