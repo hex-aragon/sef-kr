@@ -121,7 +121,7 @@ const ENTITIES: Record<string, Entity> = {
       { key: 'title', label: '연수과정명', type: 'text', required: true },
       { key: 'branch', label: '지사', type: 'text', half: true },
       { key: 'place', label: '연수장소', type: 'text', half: true },
-      { key: 'period', label: '연수기간', type: 'text', hint: '예: 2026-03-01~2026-12-31', half: true },
+      { key: 'period', label: '연수기간', type: 'text', hint: '예: 2026-03-01~2026-12-31 · 상시 과정은 "상시 운영"', half: true },
       { key: 'apply_period', label: '접수기간', type: 'text', half: true },
       { key: 'capacity', label: '정원', type: 'text', half: true },
       { key: 'sort', label: '정렬 순서', type: 'number', hint: '클수록 위에 표시', half: true },
