@@ -1,11 +1,19 @@
 ---
-/** pages 테이블의 HTML 본문을 불러와 표시. 본문이 없으면 slot(준비중 안내)을 그대로 둔다. */
+/**
+ * pages 테이블의 HTML 본문 표시.
+ * 빌드 시 본문을 미리 렌더링(검색엔진용)하고, 브라우저에서 최신 본문으로 갱신한다.
+ * 본문이 없으면 slot(준비중 안내)을 보여준다.
+ */
+import { getPage, cleanSSR } from '../lib/content';
 interface Props { slug: string }
 const { slug } = Astro.props;
+const page = await getPage(slug);
+const has = (b?: string | null) => !!b && (b.replace(/<[^>]+>/g, '').trim().length > 0 || /<img\s/i.test(b));
+const ssr = has(page?.body) ? cleanSSR(page!.body) : '';
 ---
 <div data-db-page={slug}>
-  <div class="prose db-page-body" hidden></div>
-  <div class="db-page-fallback"><slot /></div>
+  <div class="prose db-page-body" hidden={!ssr} set:html={ssr} />
+  <div class="db-page-fallback" hidden={!!ssr}><slot /></div>
 </div>
 <script>
   import { sb, clean } from '../lib/sb';

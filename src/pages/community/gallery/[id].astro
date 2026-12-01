@@ -1,0 +1,14 @@
+---
+import Sub from '../../../layouts/Sub.astro';
+import Detail from '../../../components/Detail.astro';
+import { getGallery, cleanSSR, plainText, fmtDateSSR } from '../../../lib/content';
+import { url } from '../../../lib/url';
+export async function getStaticPaths() {
+  return (await getGallery()).map((g: any) => ({ params: { id: String(g.id) }, props: { g } }));
+}
+const { g } = Astro.props as { g: any };
+const imgs = (g.images?.length ? g.images : [g.image_path]).filter(Boolean);
+---
+<Sub section="커뮤니티" title={g.title} description={plainText(g.body).slice(0, 150) || g.title} crumb={{ href: url('community/gallery/'), label: '갤러리' }} image={imgs[0]}>
+  <Detail title={g.title} chip="교육 현장" meta={fmtDateSSR(g.taken_on)} images={imgs} body={cleanSSR(g.body)} back={{ href: url('community/gallery/'), label: '갤러리 목록으로' }} />
+</Sub>

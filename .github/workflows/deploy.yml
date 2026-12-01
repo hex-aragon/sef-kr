@@ -3,6 +3,9 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: [main]
+  # 관리자 화면에서 바뀐 콘텐츠를 검색엔진용 정적 HTML·sitemap·llms.txt 에 반영 (6시간마다)
+  schedule:
+    - cron: '23 */6 * * *'
   workflow_dispatch:
 
 permissions:

@@ -1,0 +1,15 @@
+---
+import Sub from '../../layouts/Sub.astro';
+import Detail from '../../components/Detail.astro';
+import { getNews, cleanSSR, plainText, fmtDateSSR } from '../../lib/content';
+import { url } from '../../lib/url';
+export async function getStaticPaths() {
+  return (await getNews()).filter((p: any) => !p.link).map((p: any) => ({ params: { id: String(p.id) }, props: { p } }));
+}
+const { p } = Astro.props as { p: any };
+const desc = plainText(p.summary || p.body).slice(0, 150);
+---
+<Sub section="안전법령 및 소식" title={p.title} description={desc} crumb={{ href: url('news/'), label: '안전법령 및 소식' }} published={p.published_at}>
+  <Detail title={p.title} chip={p.category ?? '소식'} meta={`${fmtDateSSR(p.published_at)} · 조회 ${p.views ?? 0}`}
+    body={cleanSSR(p.body || `<p>${p.summary ?? ''}</p>`)} back={{ href: url('news/'), label: '목록으로' }} />
+</Sub>

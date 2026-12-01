@@ -1,0 +1,21 @@
+---
+/** 게시물 상세(정적) 공통 레이아웃: 제목·메타·본문·첨부·목록으로 */
+import Icon from './Icon.astro';
+import { mediaUrlSSR } from '../lib/content';
+interface Props { title: string; meta?: string; chip?: string; body: string; attachments?: { name: string; path: string }[]; back: { href: string; label: string }; images?: string[] }
+const { title, meta, chip, body, attachments = [], back, images = [] } = Astro.props;
+---
+<article class="detail">
+  <header class="detail-head">
+    {chip && <span class="chip">{chip}</span>}
+    <h2>{title}</h2>
+    {meta && <p class="detail-meta">{meta}</p>}
+  </header>
+  {images.length > 0 && <div class="detail-imgs">{images.map((p) => <img src={mediaUrlSSR(p)} alt={title} loading="lazy" decoding="async" />)}</div>}
+  <div class="prose detail-body" set:html={body} />
+  {attachments.length > 0 && (
+    <ul class="attach-list">{attachments.map((a) => <li><a href={mediaUrlSSR(a.path)} target="_blank" rel="noopener" download>📎 {a.name}</a></li>)}</ul>
+  )}
+  <slot />
+  <p class="detail-back"><a class="btn btn-outline" href={back.href}><Icon name="chevronLeft" size={16} />{back.label}</a></p>
+</article>

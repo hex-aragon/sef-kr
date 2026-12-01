@@ -1,11 +1,11 @@
 ---
 import Sub from '../../layouts/Sub.astro';
 import Pending from '../../components/Pending.astro';
-const history = [
-  { key: '2021', label: '2021 – 현재' },
-  { key: '2016', label: '2016 – 2020' },
-  { key: '2009', label: '2009 – 2015' },
-];
+import { getPage } from '../../lib/content';
+const labels: Record<string, string> = { '2021': '2021 – 현재', '2016': '2016 – 2020', '2009': '2009 – 2015' };
+const hp = await getPage('history');
+const periods: { key: string; label: string; items: { year: string; events: string[] }[] }[] = hp?.data?.periods ?? [];
+const history = ['2021', '2016', '2009'].map((key) => ({ key, label: labels[key], items: periods.find((p) => p.key === key)?.items ?? [] }));
 ---
 <Sub section="기관소개" title="연혁" lead="국민안전교육진흥회가 걸어온 길입니다.">
   <div class="seg" role="tablist" aria-label="연혁 기간" style="margin-bottom:32px">
@@ -15,7 +15,9 @@ const history = [
   </div>
   {history.map((h, i) => (
     <section id={`hist-${h.key}`} role="tabpanel" hidden={i !== 0} data-panel={h.key}>
-      <Pending icon="calendar" title={`${h.label} 연혁을 옮기고 있습니다`} />
+      {h.items.length ? (
+        <ol class="timeline">{h.items.map((it) => <li><strong>{it.year}</strong><ul>{it.events.map((e) => <li>{e}</li>)}</ul></li>)}</ol>
+      ) : <Pending icon="calendar" title={`${h.label} 연혁을 준비하고 있습니다`} />}
     </section>
   ))}
   <script>

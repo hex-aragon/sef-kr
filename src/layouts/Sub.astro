@@ -4,14 +4,17 @@ import Icon from '../components/Icon.astro';
 import { nav } from '../data/site';
 import { url, isActive } from '../lib/url';
 
-interface Props { section: string; title: string; lead?: string; description?: string }
-const { section, title, lead, description } = Astro.props;
+interface Props { section: string; title: string; lead?: string; description?: string; crumb?: { href: string; label: string }; published?: string; image?: string }
+const { section, title, lead, description, crumb, published, image } = Astro.props;
 const group = nav.find((n) => n.label === section);
 const path = Astro.url.pathname;
 // 교육신청 하위(쿼리 기반)는 LNB 대신 페이지 내 필터로 처리
 const lnb = group && !group.children.some((c) => c.href.includes('?')) && group.children.length > 1 ? group.children : null;
+const abs = (h: string) => new URL(h, Astro.site).href;
+const crumbs = [{ name: '홈', item: abs(url('')) }, ...(group ? [{ name: section, item: abs(url(group.href)) }] : []), ...(crumb && crumb.href !== url(group?.href ?? '') ? [{ name: crumb.label, item: abs(crumb.href) }] : []), { name: title, item: abs(Astro.url.pathname) }];
+const breadcrumbLd = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: crumbs.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.name, item: c.item })) };
 ---
-<Base title={title} description={description ?? lead}>
+<Base title={title} description={description ?? lead} image={image} type={crumb ? 'article' : 'website'} published={published} ld={[breadcrumbLd]}>
   <section class="sub-hero">
     <div class="hero-grid" aria-hidden="true"></div>
     <div class="container">
@@ -19,6 +22,7 @@ const lnb = group && !group.children.some((c) => c.href.includes('?')) && group.
         <a href={url('')}><Icon name="home" size={16} label="홈" /></a>
         <Icon name="chevronRight" size={14} />
         {group ? <a href={url(group.href)}>{section}</a> : <span>{section}</span>}
+        {crumb && crumb.href !== url(group?.href ?? '') && (<><Icon name="chevronRight" size={14} /><a href={crumb.href}>{crumb.label}</a></>)}
         {group && section !== title && (<><Icon name="chevronRight" size={14} /><span aria-current="page">{title}</span></>)}
       </nav>
       <h1>{title}</h1>

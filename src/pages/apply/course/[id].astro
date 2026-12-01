@@ -1,0 +1,26 @@
+---
+import Sub from '../../../layouts/Sub.astro';
+import Detail from '../../../components/Detail.astro';
+import Icon from '../../../components/Icon.astro';
+import { getCourses, cleanSSR, plainText } from '../../../lib/content';
+import { url } from '../../../lib/url';
+import { org } from '../../../data/site';
+export async function getStaticPaths() {
+  return (await getCourses()).filter((c: any) => c.status !== 'hidden').map((c: any) => ({ params: { id: String(c.id) }, props: { c } }));
+}
+const { c } = Astro.props as { c: any };
+const info = [['교육 분류', c.category], ['지사', c.branch], ['연수기간', c.period], ['접수기간', c.apply_period], ['연수장소', c.place], ['정원', c.capacity]].filter(([, v]) => v);
+const desc = `${c.category} · ${c.title}. 연수기간 ${c.period ?? '-'}, 장소 ${c.place ?? '-'}. ${plainText(c.detail).slice(0, 80)}`;
+---
+<Sub section="교육신청" title={c.title} description={desc} crumb={{ href: url('apply/'), label: '교육신청' }}>
+  <Detail title={c.title} chip={c.status === 'closed' ? `${c.category} · 마감` : c.category}
+    body={cleanSSR(c.detail || '<p>세부 안내문은 준비 중입니다.</p>')} attachments={c.attachments ?? []} back={{ href: url(`apply/?category=${encodeURIComponent(c.category)}`), label: '과정 목록으로' }}>
+    <dl class="info-list" style="margin-top:24px">{info.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+    {c.status !== 'closed' && (
+      <p style="margin-top:24px;display:flex;gap:10px;flex-wrap:wrap">
+        <a class="btn btn-primary" href={url(`apply/?category=${encodeURIComponent(c.category)}#apply-form`)}>이 과정 신청하기 <Icon name="arrowRight" size={18} /></a>
+        <a class="btn btn-outline" href={`tel:${org.tel}`}><Icon name="phone" size={18} />{org.tel}</a>
+      </p>
+    )}
+  </Detail>
+</Sub>

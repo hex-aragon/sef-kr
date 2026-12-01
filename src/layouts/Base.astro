@@ -7,17 +7,23 @@ import SearchPalette from '../components/SearchPalette.astro';
 import LayerPopup from '../components/LayerPopup.astro';
 import ChatBot from '../components/ChatBot.astro';
 import Icon from '../components/Icon.astro';
-import { org } from '../data/site';
+import { org, seo } from '../data/site';
 import { url } from '../lib/url';
 
-interface Props { title?: string; description?: string; home?: boolean }
-const { title, description = `${org.name} — 구조 및 응급처치, 수상안전, 어린이놀이시설 안전관리자 교육 등 국민 안전교육 전문기관`, home = false } = Astro.props;
+interface Props { title?: string; description?: string; home?: boolean; image?: string; type?: 'website' | 'article'; published?: string; ld?: object[] }
+const { title, description = `${org.name} — 구조 및 응급처치, 수상안전, 어린이놀이시설 안전관리자 교육 등 국민 안전교육 전문기관`, home = false, image, type = 'website', published, ld = [] } = Astro.props;
+const ogImage = image ? (/^https?:/.test(image) ? image : image.startsWith('/') ? new URL(url(image), Astro.site).href : `https://gulzpiykbcligwfzmzmg.supabase.co/storage/v1/object/public/media/${image}`) : new URL(url('og.png'), Astro.site).href;
 const fullTitle = title ? `${title} | ${org.name}` : `${org.name} | ${org.slogan}`;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const jsonLd = {
   '@context': 'https://schema.org',
   '@type': 'EducationalOrganization',
   name: org.name,
+  alternateName: [org.nameEn, 'PSEA'],
+  logo: new URL(url('brand/logo.png'), Astro.site).href,
+  image: new URL(url('og.png'), Astro.site).href,
+  sameAs: [org.kakao],
+  description: '구조 및 응급처치, 수상안전, 어린이놀이시설 안전관리자 교육, 교직원 직무연수 등 국민 안전교육 전문기관',
   url: new URL(url(''), Astro.site).href,
   telephone: org.tel,
   faxNumber: org.fax,
@@ -46,19 +52,25 @@ const jsonLd = {
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
-    <meta name="keywords" content="안전교육, 응급처치교육, 수상안전교육, 어린이놀이시설 안전관리자 교육, 교직원 직무연수, 국민안전교육진흥회" />
+    <meta name="keywords" content={seo.keywords.join(', ')} />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    {seo.naver && <meta name="naver-site-verification" content={seo.naver} />}
+    {seo.google && <meta name="google-site-verification" content={seo.google} />}
+    <link rel="sitemap" type="application/xml" href={url('sitemap.xml')} />
     <meta name="theme-color" content="#073b29" />
     <link rel="canonical" href={canonical} />
     <link rel="icon" type="image/png" href={url('brand/mark.png')} />
-    <meta property="og:type" content="website" />
+    <meta property="og:type" content={type} />
     <meta property="og:site_name" content={org.name} />
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
-    <meta property="og:image" content={new URL(url('og.png'), Astro.site)} />
+    <meta property="og:image" content={ogImage} />
+    {published && <meta property="article:published_time" content={published} />}
     <meta property="og:locale" content="ko_KR" />
     <meta name="twitter:card" content="summary_large_image" />
     <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+    {ld.map((x) => <script type="application/ld+json" set:html={JSON.stringify(x)} />)}
   </head>
   <body class={home ? 'is-home' : ''}>
     <a href="#main" class="skip-link">본문 바로가기</a>

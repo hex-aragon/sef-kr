@@ -1,6 +1,10 @@
 ---
 import Sub from '../../layouts/Sub.astro';
 import Icon from '../../components/Icon.astro';
+import { getNews, plainText, fmtDateSSR } from '../../lib/content';
+import { url } from '../../lib/url';
+const posts = await getNews();
+const excerpt = (p: any) => (p.summary || plainText(p.body)).slice(0, 120);
 ---
 <Sub section="안전법령 및 소식" title="안전법령 및 소식" lead="안전 관련 법령과 국민안전교육진흥회의 소식을 알려드려요.">
   <div class="board-tools">
@@ -15,9 +19,17 @@ import Icon from '../../components/Icon.astro';
       <input type="search" placeholder="제목·내용 검색" id="board-q" />
     </label>
   </div>
-  <p style="color:var(--ink-3);font-size:14px;margin-bottom:12px">총 <b id="board-total" style="color:var(--ink)">-</b>건</p>
-  <ul class="board-list" id="board" aria-busy="true">
-    <li class="skeleton-row"></li><li class="skeleton-row"></li><li class="skeleton-row"></li>
+  <p style="color:var(--ink-3);font-size:14px;margin-bottom:12px">총 <b id="board-total" style="color:var(--ink)">{posts.length}</b>건</p>
+  <ul class="board-list" id="board" data-base={url('news/')}>
+    {posts.map((p: any) => (
+      <li>
+        <a class="board-item" href={p.link || url(`news/${p.id}/`)} data-id={p.id} {...(p.link ? { target: '_blank', rel: 'noopener' } : {})}>
+          <span class={`b-type ${p.category === '법령' ? 'tone-blue' : 'tone-orange'} tone-icon`}>{p.category ?? '소식'}</span>
+          <div><h3>{p.title}{p.link ? ' ↗' : ''}</h3>{excerpt(p) && <p>{excerpt(p)}</p>}</div>
+          <time datetime={p.published_at}>{fmtDateSSR(p.published_at)}</time>
+        </a>
+      </li>
+    ))}
   </ul>
   <div class="empty" id="board-empty" hidden style="margin-top:24px"><Icon name="search" size={36} /><strong>게시글이 없습니다</strong><p>다른 검색어를 입력해 보세요.</p></div>
 
@@ -47,7 +59,7 @@ import Icon from '../../components/Icon.astro';
           <time datetime="${esc(p.published_at)}">${fmtDate(p.published_at)}</time>`;
         return `<li>${p.link
           ? `<a class="board-item" href="${esc(p.link)}" target="_blank" rel="noopener" data-id="${p.id}">${inner}</a>`
-          : `<button type="button" class="board-item board-btn" data-id="${p.id}">${inner}</button>`}</li>`;
+          : `<a class="board-item" href="${list.dataset.base}${p.id}/" data-id="${p.id}">${inner}</a>`}</li>`;
       }).join('');
       list.removeAttribute('aria-busy');
       document.getElementById('board-total')!.textContent = String(rows.length);
@@ -61,6 +73,8 @@ import Icon from '../../components/Icon.astro';
       if (!p) return;
       sb.rpc('increment_views', { p_table: 'posts', p_id: p.id });
       if (p.link) return;
+      if ((e as MouseEvent).ctrlKey || (e as MouseEvent).metaKey || (e as MouseEvent).shiftKey) return;   // 새 탭 열기는 상세 페이지로
+      e.preventDefault();
       document.getElementById('post-cat')!.textContent = p.category ?? '소식';
       document.getElementById('post-title')!.textContent = p.title;
       document.getElementById('post-meta')!.textContent = `${fmtDate(p.published_at)} · 조회 ${p.views + 1}`;

@@ -3,6 +3,9 @@ import Sub from '../../layouts/Sub.astro';
 import Icon from '../../components/Icon.astro';
 import { applyCategories, org } from '../../data/site';
 import { url } from '../../lib/url';
+import { getCourses } from '../../lib/content';
+const courseList = (await getCourses()).filter((c: any) => c.status !== 'hidden');
+const courseHref = (c: any) => url(`apply/course/${c.id}/`);
 ---
 <Sub section="교육신청" title="교육신청" lead="진행 중인 연수 과정을 확인하고 신청서를 작성해 주세요. 담당자가 확인 후 연락드립니다.">
   <nav class="cat-tabs" aria-label="교육 분류">
@@ -20,9 +23,21 @@ import { url } from '../../lib/url';
   <table class="course-table">
     <caption class="sr-only">연수 과정 목록</caption>
     <thead><tr><th scope="col">구분</th><th scope="col">지사</th><th scope="col">연수과정명</th><th scope="col">연수기간</th><th scope="col">접수기간</th><th scope="col">연수장소</th><th scope="col">정원</th><th scope="col">비고</th></tr></thead>
-    <tbody id="course-rows"><tr><td colspan="8"><div class="skeleton-row"></div></td></tr></tbody>
+    <tbody id="course-rows" data-base={url('apply/course/')}>
+      {courseList.map((c: any, i: number) => (
+        <tr><td class="num">{courseList.length - i}</td><td>{c.branch}</td><td class="t">{c.title}{c.status === 'closed' && ' (마감)'}</td>
+          <td class="num">{(c.period ?? '').replace('~', ' ~ ')}</td><td class="num">{(c.apply_period ?? '').replace('~', ' ~ ')}</td>
+          <td>{c.place}</td><td>{c.capacity}</td><td><a class="btn btn-outline btn-sm" href={courseHref(c)} data-open={c.id}>내용보기</a></td></tr>
+      ))}
+    </tbody>
   </table>
-  <div class="course-cards" id="course-cards"></div>
+  <div class="course-cards" id="course-cards">
+    {courseList.map((c: any) => (
+      <article class="course-card"><span class="branch">{c.branch}</span><h3>{c.title}</h3>
+        <dl><dt>연수기간</dt><dd>{c.period}</dd><dt>접수기간</dt><dd>{c.apply_period}</dd><dt>연수장소</dt><dd>{c.place}</dd><dt>정원</dt><dd>{c.capacity}</dd></dl>
+        <a class="btn btn-outline btn-sm" style="justify-self:start" href={courseHref(c)} data-open={c.id}>내용보기</a></article>
+    ))}
+  </div>
   <div class="empty" id="course-empty" hidden style="margin-top:8px">
     <Icon name="calendar" size={36} />
     <strong>현재 모집 중인 과정이 없습니다</strong>
@@ -160,10 +175,10 @@ import { url } from '../../lib/url';
       const list = courses.filter((c) => (!cat || c.category === cat) && (!s || `${c.title} ${c.branch ?? ''} ${c.place ?? ''}`.toLowerCase().includes(s)));
       rowsEl.innerHTML = list.map((c, i) => `<tr><td class="num">${list.length - i}</td><td>${esc(c.branch)}</td><td class="t">${esc(c.title)}${badge(c)}</td>
         <td class="num">${esc((c.period ?? '').replace('~', ' ~ '))}</td><td class="num">${esc((c.apply_period ?? '').replace('~', ' ~ '))}</td>
-        <td>${esc(c.place)}</td><td>${esc(c.capacity)}</td><td><button type="button" class="btn btn-outline btn-sm" data-open="${c.id}">내용보기</button></td></tr>`).join('');
+        <td>${esc(c.place)}</td><td>${esc(c.capacity)}</td><td><a class="btn btn-outline btn-sm" href="${rowsEl.dataset.base}${c.id}/" data-open="${c.id}">내용보기</a></td></tr>`).join('');
       cardsEl.innerHTML = list.map((c) => `<article class="course-card"><span class="branch">${esc(c.branch)}</span><h3>${esc(c.title)}${badge(c)}</h3>
         <dl><dt>연수기간</dt><dd>${esc(c.period)}</dd><dt>접수기간</dt><dd>${esc(c.apply_period)}</dd><dt>연수장소</dt><dd>${esc(c.place)}</dd><dt>정원</dt><dd>${esc(c.capacity)}</dd></dl>
-        <button type="button" class="btn btn-outline btn-sm" style="justify-self:start" data-open="${c.id}">내용보기</button></article>`).join('');
+        <a class="btn btn-outline btn-sm" style="justify-self:start" href="${rowsEl.dataset.base}${c.id}/" data-open="${c.id}">내용보기</a></article>`).join('');
       document.getElementById('course-total')!.textContent = String(list.length);
       document.getElementById('course-empty')!.hidden = list.length > 0;
     }
@@ -182,7 +197,9 @@ import { url } from '../../lib/url';
     }
     document.addEventListener('click', (e) => {
       const b = (e.target as HTMLElement).closest<HTMLElement>('[data-open]');
-      if (b) { const c = courses.find((x) => x.id === Number(b.dataset.open)); if (c) open(c); }
+      if (!b || e.ctrlKey || e.metaKey || e.shiftKey) return;   // 새 탭 열기는 상세 페이지로
+      const c = courses.find((x) => x.id === Number(b.dataset.open));
+      if (c) { e.preventDefault(); open(c); }
     });
     dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
     dlg.querySelector('[data-close-course]')!.addEventListener('click', () => dlg.close());

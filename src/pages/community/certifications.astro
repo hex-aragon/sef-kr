@@ -3,6 +3,8 @@ import Sub from '../../layouts/Sub.astro';
 import Icon from '../../components/Icon.astro';
 import Pending from '../../components/Pending.astro';
 import { designations } from '../../data/site';
+import { getMou, mediaUrlSSR, cleanSSR, fmtDateSSR } from '../../lib/content';
+const mou = await getMou();
 ---
 <Sub section="커뮤니티" title="MOU체결, 인증 및 지정서 내역" lead="국민안전교육진흥회의 인증·지정 및 협약 현황입니다.">
   <h2 class="section-title" style="font-size:clamp(22px,2.6vw,30px);margin-bottom:24px">인증 및 지정</h2>
@@ -12,8 +14,16 @@ import { designations } from '../../data/site';
     ))}
   </ul>
   <h2 class="section-title" style="font-size:clamp(22px,2.6vw,30px);margin:72px 0 24px">MOU 체결 및 지정서 내역</h2>
-  <div class="gallery-grid" id="mou-list"></div>
-  <div id="mou-empty" hidden><Pending icon="file" title="협약 및 지정서 자료를 정리하고 있습니다" /></div>
+  <div class="gallery-grid" id="mou-list">
+    {mou.map((p: any) => (
+      <figure data-full={p.thumbnail ? mediaUrlSSR(p.thumbnail) : undefined} tabindex={p.thumbnail ? 0 : undefined}>
+        {p.thumbnail && <img src={mediaUrlSSR(p.thumbnail)} alt={p.title} loading="lazy" />}
+        <figcaption>{p.category && <><span class="chip" style="margin-bottom:6px">{p.category}</span><br /></>}{p.title}<time>{fmtDateSSR(p.published_at)}</time>
+          {p.body && <div class="prose" style="font-size:14px;margin-top:8px" set:html={cleanSSR(p.body)} />}</figcaption>
+      </figure>
+    ))}
+  </div>
+  <div id="mou-empty" hidden={mou.length > 0}><Pending icon="file" title="협약 및 지정서 자료를 정리하고 있습니다" /></div>
   <dialog class="lightbox" id="lightbox"><img alt="" /></dialog>
   <script>
     import { sb, esc, mediaUrl, fmtDate, clean, attachmentsHtml } from '../../lib/sb';

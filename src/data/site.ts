@@ -179,3 +179,17 @@ export const quickLinks = [
   { title: '갤러리', desc: '안전교육의 현장들을 둘러보아요', href: 'community/gallery/', icon: 'image', tone: 'teal' },
   { title: '자주찾는질문', desc: '국민안전교육진흥회의 모든 질문들을 알려드려요', href: 'community/faq/', icon: 'help', tone: 'violet' },
 ] as const;
+
+/**
+ * 검색엔진 등록 정보.
+ * 각 서비스에서 발급받은 값을 넣으면 사이트에 자동 반영된다(빈 값이면 출력하지 않음).
+ *  - naver: 네이버 서치어드바이저 > 사이트 등록 > HTML 태그 방식의 content 값
+ *  - google: Google Search Console > HTML 태그 방식의 content 값
+ *  - daum: 다음 웹마스터도구 PIN 코드 (robots.txt 에 기록됨)
+ */
+export const seo = {
+  naver: '',
+  google: '',
+  daum: '',
+  keywords: ['국민안전교육진흥회', '안전교육', '응급처치교육', '심폐소생술 교육', '교직원 직무연수', '어린이놀이시설 안전관리자 교육', '수상안전 교육', '수상구조사', '자율연수', '부산 안전교육'],
+};

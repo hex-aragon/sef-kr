@@ -1,18 +1,30 @@
 ---
-import Sub from '../../layouts/Sub.astro';
-import Icon from '../../components/Icon.astro';
-import { org } from '../../data/site';
+import Sub from '../../../layouts/Sub.astro';
+import Icon from '../../../components/Icon.astro';
+import { org } from '../../../data/site';
+import { url } from '../../../lib/url';
+import { getGallery, mediaUrlSSR, fmtDateSSR } from '../../../lib/content';
+const all = await getGallery();
+const first = all.slice(0, 12);
+const imgsOf = (g: any) => (g.images?.length ? g.images : [g.image_path]).filter(Boolean);
 ---
 <Sub section="커뮤니티" title="갤러리" lead="안전교육의 현장들을 둘러보아요.">
   <div class="board-tools">
-    <p style="color:var(--ink-3);font-size:14px">전체 <b id="g-total" style="color:var(--ink)">-</b>건</p>
+    <p style="color:var(--ink-3);font-size:14px">전체 <b id="g-total" style="color:var(--ink)">{all.length}</b>건</p>
     <label class="search-field">
       <span class="sr-only">갤러리 검색</span>
       <Icon name="search" size={18} />
       <input type="search" id="g-q" placeholder="학교명·교육명 검색" />
     </label>
   </div>
-  <div class="gallery-grid" id="gallery" aria-busy="true"></div>
+  <div class="gallery-grid" id="gallery" data-base={url('community/gallery/')}>
+    {first.map((g: any) => (
+      <figure data-id={g.id}><a class="g-link" href={url(`community/gallery/${g.id}/`)}>
+        <img src={mediaUrlSSR(imgsOf(g)[0])} alt={g.title} loading="lazy" decoding="async" />
+        {imgsOf(g).length > 1 && <span class="g-count">{imgsOf(g).length}장</span>}
+        <figcaption>{g.title}<time>{fmtDateSSR(g.taken_on)}</time></figcaption></a></figure>
+    ))}
+  </div>
   <nav class="g-pager" id="g-pager" aria-label="갤러리 페이지"></nav>
   <div class="empty" id="gallery-empty" hidden>
     <Icon name="image" size={44} />
@@ -28,7 +40,7 @@ import { org } from '../../data/site';
     <div class="g-body"><div class="g-imgs" id="g-imgs"></div><div class="prose" id="g-text" style="margin-top:20px;max-width:none"></div></div>
   </dialog>
   <script>
-    import { sb, esc, mediaUrl, fmtDate, clean } from '../../lib/sb';
+    import { sb, esc, mediaUrl, fmtDate, clean } from '../../../lib/sb';
     type G = { id: number; title: string; taken_on: string | null; image_path: string; images: string[] | null; body: string | null; views: number; legacy_idx: number | null };
     const PER = 12;
     const box = document.getElementById('gallery')!;
@@ -49,10 +61,10 @@ import { org } from '../../data/site';
       box.removeAttribute('aria-busy');
       box.innerHTML = cur.map((g) => {
         const imgs = imgsOf(g);
-        return `<figure data-id="${g.id}" tabindex="0" role="button" aria-label="${esc(g.title)} 보기">
+        return `<figure data-id="${g.id}"><a class="g-link" href="${box.dataset.base}${g.id}/">
           <img src="${esc(mediaUrl(imgs[0]))}" alt="${esc(g.title)}" loading="lazy" decoding="async" />
           ${imgs.length > 1 ? `<span class="g-count">${imgs.length}장</span>` : ''}
-          <figcaption>${esc(g.title)}<time>${fmtDate(g.taken_on)}</time></figcaption></figure>`;
+          <figcaption>${esc(g.title)}<time>${fmtDate(g.taken_on)}</time></figcaption></a></figure>`;
       }).join('');
       // 페이지 번호 (현재 기준 앞뒤 4개)
       const from = Math.max(1, page - 4), to = Math.min(pages, from + 8);
@@ -68,8 +80,12 @@ import { org } from '../../data/site';
       dlg.showModal();
       dlg.querySelector('.g-body')!.scrollTop = 0;
     }
-    box.addEventListener('click', (e) => { const f = (e.target as HTMLElement).closest<HTMLElement>('[data-id]'); if (f) open(items.find((x) => x.id === Number(f.dataset.id))!); });
-    box.addEventListener('keydown', (e) => { const f = (e.target as HTMLElement).closest<HTMLElement>('[data-id]'); if (f && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); f.click(); } });
+    box.addEventListener('click', (e) => {
+      const f = (e.target as HTMLElement).closest<HTMLElement>('[data-id]');
+      if (!f || e.ctrlKey || e.metaKey || e.shiftKey) return;   // 새 탭 열기는 상세 페이지로
+      const g = items.find((x) => x.id === Number(f.dataset.id));
+      if (g) { e.preventDefault(); open(g); }
+    });
     pager.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-p]'); if (b) { page = Number(b.dataset.p); render(); box.scrollIntoView({ behavior: 'smooth', block: 'start' }); } });
     q.addEventListener('input', () => { page = 1; render(); });
     dlg.querySelector('[data-close]')!.addEventListener('click', () => dlg.close());

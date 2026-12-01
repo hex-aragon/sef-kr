@@ -5,8 +5,8 @@
 import { createClient } from '@supabase/supabase-js';
 import DOMPurify from 'dompurify';
 
-export const SUPABASE_URL = 'https://gulzpiykbcligwfzmzmg.supabase.co';
-export const SUPABASE_KEY = 'sb_publishable_CzbqiVGhvy2MM4BYIBmsng_uWsKXXJC';
+import { SUPABASE_URL, SUPABASE_KEY } from './sb-config';
+export { SUPABASE_URL, SUPABASE_KEY };
 
 export const sb = createClient(SUPABASE_URL, SUPABASE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, storageKey: 'sef-auth' },
