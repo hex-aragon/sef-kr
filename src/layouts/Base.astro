@@ -47,6 +47,7 @@ const jsonLd = {
   </head>
   <body class={home ? 'is-home' : ''}>
     <a href="#main" class="skip-link">본문 바로가기</a>
+    <div class="gov-strip"><div class="container"><span><b>교육부 산하 비영리 민간단체</b><span class="gs-more"><span class="dot">|</span>행정안전부 안전관리 지원기관<span class="dot">|</span>국가자격 수상구조사 교육기관</span></span><a href={`tel:${org.tel}`}>대표전화 {org.tel}</a></div></div>
     <Header />
     <main id="main">
       <slot />

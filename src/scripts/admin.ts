@@ -184,6 +184,24 @@ const ENTITIES: Record<string, Entity> = {
       { key: 'published', label: '공개', type: 'bool' },
     ],
   },
+  partners: {
+    title: '협력기관', table: 'partners', folder: 'partners', order: [['sort', false], ['id', true]], search: ['name'],
+    defaults: { published: true, sort: 0 },
+    columns: [
+      { label: '로고', render: (r) => r.logo_path ? `<img class="thumb" style="object-fit:contain;background:#fff" src="${esc(mediaUrl(r.logo_path))}" alt="" />` : '<span class="muted">로고 없음</span>' },
+      { label: '기관명', render: (r) => `<b>${esc(r.name)}</b>` },
+      { label: '링크', render: (r) => esc(r.link) },
+      { label: '순서', render: (r) => String(r.sort), cls: 'num' },
+      { label: '공개', render: (r) => r.published ? '<span class="chip green">공개</span>' : '<span class="chip gray">비공개</span>' },
+    ],
+    fields: [
+      { key: 'name', label: '기관명', type: 'text', required: true },
+      { key: 'logo_path', label: '로고 이미지', type: 'image', hint: '가로형 로고 권장 (배경 투명 PNG 가능). 없으면 기관명이 글자로 표시됩니다.' },
+      { key: 'link', label: '홈페이지 주소', type: 'url', hint: 'https:// 로 시작', half: true },
+      { key: 'sort', label: '정렬 순서', type: 'number', hint: '클수록 앞에 표시', half: true },
+      { key: 'published', label: '공개', type: 'bool' },
+    ],
+  },
   popups: {
     title: '팝업·팝업존', table: 'popups', folder: 'popups', order: [['sort', false], ['id', false]], search: ['title'],
     defaults: { enabled: true, layer: true, sort: 0 },

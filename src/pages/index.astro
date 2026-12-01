@@ -88,6 +88,33 @@ const tonePair: Record<string, [string, string]> = {
     </div>
   </nav>
 
+  <!-- 공인 지정 + 협력기관 -->
+  <section class="gov-band" aria-labelledby="gov-title">
+    <div class="container">
+      <h2 id="gov-title" class="sr-only">공인 지정 및 협력기관</h2>
+      <ul class="gov-badges">
+        {designations.map((d) => (
+          <li><span class="gb-icon"><Icon name={d.icon} size={22} /></span><span>{d.title}</span></li>
+        ))}
+      </ul>
+    </div>
+    <div class="partners">
+      <div class="container">
+        <div class="partners-head">
+          <strong>함께하는 기관</strong>
+          <div class="partners-ctrl">
+            <button type="button" class="hero-ctrl" data-pt="prev" aria-label="이전 기관"><Icon name="chevronLeft" size={18} /></button>
+            <button type="button" class="hero-ctrl" data-pt="toggle" aria-label="자동 넘김 정지" aria-pressed="false"><Icon name="pause" size={16} /></button>
+            <button type="button" class="hero-ctrl" data-pt="next" aria-label="다음 기관"><Icon name="chevronRight" size={18} /></button>
+          </div>
+        </div>
+        <ul class="partners-track" id="partners-track" aria-label="협력기관 목록" aria-busy="true">
+          <li class="partner-card skeleton-row"></li><li class="partner-card skeleton-row"></li><li class="partner-card skeleton-row"></li><li class="partner-card skeleton-row"></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
   <!-- 팝업존 + 바로가기 -->
   <section class="section">
     <div class="container">
@@ -124,28 +151,6 @@ const tonePair: Record<string, [string, string]> = {
           ))}
         </div>
       </div>
-    </div>
-  </section>
-
-  <!-- 공인 기관 -->
-  <section class="section-tight trust">
-    <div class="container">
-      <div class="section-head" data-reveal>
-        <div>
-          <span class="eyebrow" style="color:#86efac">Trusted</span>
-          <h2 class="section-title">공신력 있는 안전교육 기관</h2>
-          <p class="section-desc">국가와 공공기관이 인정한 전문성으로 교육합니다.</p>
-        </div>
-        <a href={url('community/certifications/')} class="link-more" style="color:#fff">인증 및 지정서 내역 <Icon name="arrowRight" size={18} /></a>
-      </div>
-      <ul class="trust-grid">
-        {designations.map((d, i) => (
-          <li class="trust-card" data-reveal style={`--d:${i * 80}ms`}>
-            <span class="icon-wrap"><Icon name={d.icon} size={26} /></span>
-            <p>{d.title}</p>
-          </li>
-        ))}
-      </ul>
     </div>
   </section>
 
@@ -273,6 +278,48 @@ const tonePair: Record<string, [string, string]> = {
       ${p.link ? `<a href="${esc(siteLink(p.link))}" class="btn btn-primary"${/^https?:/.test(p.link) ? ' target="_blank" rel="noopener"' : ''}>${esc(p.link_label || '자세히 보기')} ${arrow}</a>` : ''}</article>`).join('');
     track.insertAdjacentHTML('afterbegin', html);
     initPopzone();
+  })();
+
+  // ----- 협력기관 로고 슬라이더 -----
+  const ptTrack = document.getElementById('partners-track')!;
+  const ptToggle = document.querySelector<HTMLButtonElement>('[data-pt="toggle"]')!;
+  let ptAuto = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let ptHover = false;
+  const step = () => (ptTrack.firstElementChild as HTMLElement | null)?.getBoundingClientRect().width ?? 240;
+  const ptMove = (dir: number) => {
+    const max = ptTrack.scrollWidth - ptTrack.clientWidth - 4;
+    if (dir > 0 && ptTrack.scrollLeft >= max) ptTrack.scrollTo({ left: 0, behavior: 'smooth' });
+    else if (dir < 0 && ptTrack.scrollLeft <= 4) ptTrack.scrollTo({ left: max + 4, behavior: 'smooth' });
+    else ptTrack.scrollBy({ left: dir * (step() + 16), behavior: 'smooth' });
+  };
+  document.querySelector('[data-pt="prev"]')!.addEventListener('click', () => ptMove(-1));
+  document.querySelector('[data-pt="next"]')!.addEventListener('click', () => ptMove(1));
+  const ptSetAuto = (v: boolean) => {
+    ptAuto = v;
+    ptToggle.setAttribute('aria-pressed', String(!v));
+    ptToggle.setAttribute('aria-label', v ? '자동 넘김 정지' : '자동 넘김 시작');
+    ptToggle.innerHTML = v
+      ? '<svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M8 4v16M16 4v16"/></svg>'
+      : '<svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg>';
+  };
+  ptToggle.addEventListener('click', () => ptSetAuto(!ptAuto));
+  ['pointerenter', 'focusin'].forEach((ev) => ptTrack.addEventListener(ev, () => (ptHover = true)));
+  ['pointerleave', 'focusout'].forEach((ev) => ptTrack.addEventListener(ev, () => (ptHover = false)));
+  setInterval(() => { if (ptAuto && !ptHover && !document.hidden) ptMove(1); }, 3000);
+  ptSetAuto(ptAuto);
+  (async () => {
+    const { data } = await sb.from('partners').select('id,name,logo_path,link').order('sort', { ascending: false }).order('id');
+    ptTrack.removeAttribute('aria-busy');
+    const list = data ?? [];
+    if (!list.length) { ptTrack.closest('.partners')!.setAttribute('hidden', ''); return; }
+    ptTrack.innerHTML = list.map((p) => {
+      const inner = p.logo_path
+        ? `<img src="${esc(mediaUrl(p.logo_path))}" alt="${esc(p.name)}" loading="lazy" decoding="async" />`
+        : `<span class="pc-name">${esc(p.name)}</span>`;
+      return `<li>${p.link
+        ? `<a class="partner-card" href="${esc(p.link)}" target="_blank" rel="noopener" title="${esc(p.name)} (새창)">${inner}</a>`
+        : `<span class="partner-card">${inner}</span>`}</li>`;
+    }).join('');
   })();
 
   // ----- marquee 일시정지 버튼 -----
