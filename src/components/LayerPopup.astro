@@ -60,6 +60,12 @@ import Icon from './Icon.astro';
     });
     dock.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
     render();
-    setTimeout(() => { dock.hidden = false; requestAnimationFrame(() => dock.classList.add('is-on')); }, 900);
+    // 첫 화면의 핵심 버튼을 가리지 않도록, 배너를 지나 스크롤했을 때 띄운다(배너가 없으면 잠시 뒤)
+    const show = () => { if (!dock.hidden) return; dock.hidden = false; requestAnimationFrame(() => dock.classList.add('is-on')); };
+    const hero = document.querySelector('.hero');
+    if (hero && 'IntersectionObserver' in window) {
+      const io = new IntersectionObserver(([en]) => { if (en.intersectionRatio < 0.35) { show(); io.disconnect(); } }, { threshold: [0, 0.35, 1] });
+      io.observe(hero);
+    } else setTimeout(show, 900);
   })();
 </script>

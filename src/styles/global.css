@@ -638,7 +638,12 @@ img.img-missing { display: block; width: 100%; min-height: 160px; background: re
 .nd-foot { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--line);
   & button { min-height: 48px; border: 0; background: #fff; font-size: 15px; font-weight: 600; color: var(--ink-2); &:hover { background: var(--surface-2); } }
   & button + button { border-left: 1px solid var(--line); } }
-@media (max-width: 640px) { .notice-dock { left: 12px; right: 12px; width: auto; bottom: 84px; } }
+@media (max-width: 640px) {
+  .notice-dock { left: 12px; right: 80px; width: auto; bottom: 16px; }
+  .nd-head { padding: 4px 4px 4px 12px; }
+  .nd-body { padding: 12px; gap: 6px; & .nd-title { font-size: 16px; } & p { font-size: 14.5px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } & .nd-img img { max-height: 120px; } & .nd-go { min-height: 44px; width: 100%; } }
+  .nd-foot button { min-height: 44px; font-size: 14.5px; }
+}
 
 /* 통합검색 */
 .palette { border: 0; padding: 0; margin: 12vh auto auto; width: min(640px, calc(100vw - 24px)); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); color: var(--ink);
