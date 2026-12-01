@@ -661,3 +661,14 @@ img.img-missing { display: block; width: 100%; min-height: 160px; background: re
 .g-pager { display: flex; justify-content: center; gap: 6px; margin-top: 32px; flex-wrap: wrap; }
 .g-pager button { min-width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--line); background: #fff; font-weight: 600; cursor: pointer;
   &[aria-current='page'] { background: var(--brand-900); color: #fff; border-color: var(--brand-900); } }
+
+/* 오시는길: 카카오맵 + 교통편 */
+.kakao-map { width: 100% !important; min-height: 420px; background: var(--surface-2); }
+.kakao-map .wrap_map, .kakao-map .wrap_controllers { width: 100% !important; }
+.kakao-map .cont .section.lst { display: none; }
+.transit { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 24px; }
+.transit li { display: flex; gap: 14px; align-items: flex-start; padding: 18px 20px; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; }
+.transit .t-icon { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: var(--brand-100); color: var(--brand-800); flex: none; }
+.transit strong { display: block; font-size: 15.5px; letter-spacing: -.02em; }
+.transit p { margin-top: 4px; color: var(--ink-2); font-size: 14.5px; line-height: 1.6; }
+@media (max-width: 860px) { .transit { grid-template-columns: 1fr; } }

@@ -3,21 +3,46 @@ import Sub from '../../layouts/Sub.astro';
 import Icon from '../../components/Icon.astro';
 import { org } from '../../data/site';
 const q = encodeURIComponent(org.address.split(',')[0]);
+const transit = [
+  { icon: 'train', title: '도시철도 이용 시', text: '3호선 종합운동장역 하차(9번 출구) 또는 3호선 사직역 하차(1번 출구)' },
+  { icon: 'bus', title: '버스 이용 시', text: '10-1, 12, 19, 44, 50, 57, 80-1, 111-2, 131, 189-1, 1002번' },
+  { icon: 'bus', title: '마을버스 이용 시', text: '동래구 10번, 부산진 17번' },
+];
 ---
 <Sub section="기관소개" title="오시는길" lead={org.address}>
   <div class="map-card" data-reveal>
-    <div class="map-visual">
+    <!-- 카카오맵 지도 퍼가기 (개발자 키 불필요) -->
+    <div id="daumRoughmapContainer1695704520338" class="root_daum_roughmap root_daum_roughmap_landing kakao-map"></div>
+    <div class="map-visual map-fallback" hidden>
       <div class="map-pin">
         <div class="pin"><Icon name="mapPin" size={28} /></div>
         <span>사직실내체육관 202호</span>
       </div>
     </div>
     <div class="map-actions">
-      <a class="btn btn-primary" href={`https://map.kakao.com/link/search/${q}`} target="_blank" rel="noopener">카카오맵에서 보기 <Icon name="external" size={16} /></a>
+      <a class="btn btn-primary" href={`https://map.kakao.com/link/search/${q}`} target="_blank" rel="noopener">카카오맵 길찾기 <Icon name="external" size={16} /></a>
       <a class="btn btn-outline" href={`https://map.naver.com/p/search/${q}`} target="_blank" rel="noopener">네이버지도에서 보기 <Icon name="external" size={16} /></a>
       <button type="button" class="btn btn-outline" data-copy={org.address}><Icon name="copy" size={16} />주소 복사</button>
     </div>
   </div>
+  <script is:inline charset="UTF-8" class="daum_roughmap_loader_script" src="https://ssl.daumcdn.net/dmaps/map_js_init/roughmapLoader.js"></script>
+  <script is:inline charset="UTF-8">
+    (function () {
+      var box = document.getElementById('daumRoughmapContainer1695704520338');
+      var fb = document.querySelector('.map-fallback');
+      try {
+        new daum.roughmap.Lander({ timestamp: '1695704520338', key: '2gbfb', mapHeight: '420' }).render();
+      } catch (e) { box.hidden = true; fb.hidden = false; return; }
+      setTimeout(function () { if (!box.children.length) { box.hidden = true; fb.hidden = false; } }, 5000);
+    })();
+  </script>
+
+  <ul class="transit" data-reveal>
+    {transit.map((t) => (
+      <li><span class="t-icon"><Icon name={t.icon} size={22} /></span><div><strong>{t.title}</strong><p>{t.text}</p></div></li>
+    ))}
+  </ul>
+
   <dl class="info-list" style="margin-top:40px">
     <div><dt><Icon name="mapPin" size={18} />주소</dt><dd>{org.address}</dd></div>
     <div><dt><Icon name="phone" size={18} />전화</dt><dd><a href={`tel:${org.tel}`}>{org.tel}</a></dd></div>
