@@ -92,7 +92,8 @@ const jsonLd = {
       const top = document.getElementById('to-top')!;
       const onScroll = () => {
         const y = scrollY;
-        header.classList.toggle('is-scrolled', y > 10);
+        // 켜짐·꺼짐 기준을 달리해(히스테리시스) 경계에서 깜빡이지 않게
+        if (y > 24) header.classList.add('is-scrolled'); else if (y < 4) header.classList.remove('is-scrolled');
         top.classList.toggle('is-on', y > 600);
       };
       addEventListener('scroll', onScroll, { passive: true });

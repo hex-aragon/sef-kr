@@ -109,8 +109,9 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
   background: rgb(255 255 255 / .86);
   backdrop-filter: saturate(1.6) blur(14px);
   border-bottom: 1px solid transparent;
-  transition: border-color .3s, box-shadow .3s, height .3s var(--ease);
-  &.is-scrolled { border-color: var(--line); box-shadow: var(--shadow-sm); --header-h: 68px; }
+  transition: border-color .3s, box-shadow .3s, height .3s var(--ease), margin-bottom .3s var(--ease);
+  /* 줄어든 높이(12px)만큼 아래 여백을 더해 문서 높이를 그대로 유지 → 스크롤 위치가 밀려 상태가 반복 전환되는(떨림) 현상 방지 */
+  &.is-scrolled { border-color: var(--line); box-shadow: var(--shadow-sm); --header-h: 68px; margin-bottom: 12px; }
   &:has(.gnb:hover, .gnb:focus-within) { background: #fff; }
 }
 .header-inner { height: 100%; display: flex; align-items: center; gap: 24px; }
