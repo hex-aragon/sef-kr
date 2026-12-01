@@ -941,3 +941,6 @@ a.partner-card:hover { transform: none; box-shadow: none; border-color: var(--br
 }
 /* 옛 본문 첫머리의 로고 이미지는 상단 기관 개요와 중복 → 숨김 */
 [data-db-page="about"] .db-page-body > img:first-child { display: none; }
+#kakao-api-map { height: 420px; }
+@media (max-width: 640px) { #kakao-api-map, .kakao-map { min-height: 320px; } #kakao-api-map { height: 320px; } }
+.km-label { padding: 6px 12px; border-radius: 6px; background: var(--brand-900); color: #fff; font-size: 13.5px; font-weight: 700; white-space: nowrap; box-shadow: var(--shadow-sm); }

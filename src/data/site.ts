@@ -15,6 +15,13 @@ export const org = {
   since: 2023,
 };
 
+/**
+ * 카카오맵 JavaScript 키 (공개용 값, developers.kakao.com → 내 애플리케이션 → 앱 키).
+ * 비워 두면 '약도' 방식으로 표시된다. 키를 넣으면 카카오맵 API 지도로 바뀐다.
+ * 키 발급 후 [플랫폼 → Web] 에 사이트 도메인을 등록해야 지도가 뜬다.
+ */
+export const kakaoMapKey = '';
+
 /** 메인 '공인 기관' 영역 */
 export const designations = [
   { icon: 'school', title: '교육부 산하 비영리 민간단체' },

@@ -1,7 +1,7 @@
 ---
 import Sub from '../../layouts/Sub.astro';
 import Icon from '../../components/Icon.astro';
-import { org } from '../../data/site';
+import { org, kakaoMapKey } from '../../data/site';
 const q = encodeURIComponent(org.address.split(',')[0]);
 const transit = [
   { icon: 'train', title: '도시철도 이용 시', text: '3호선 종합운동장역 하차(9번 출구) 또는 3호선 사직역 하차(1번 출구)' },
@@ -11,8 +11,9 @@ const transit = [
 ---
 <Sub section="기관소개" title="오시는길" lead={org.address}>
   <div class="map-card" data-reveal>
-    <!-- 카카오맵 지도 퍼가기 (개발자 키 불필요) -->
-    <div id="daumRoughmapContainer1695704520338" class="root_daum_roughmap root_daum_roughmap_landing kakao-map"></div>
+    {kakaoMapKey
+      ? <div id="kakao-api-map" class="kakao-map" data-key={kakaoMapKey} data-addr={org.address.split(',')[0]} data-label={`${org.name} (사직실내체육관 202호)`}></div>
+      : <div id="daumRoughmapContainer1695704520338" class="root_daum_roughmap root_daum_roughmap_landing kakao-map"></div>}
     <div class="map-visual map-fallback" hidden>
       <div class="map-pin">
         <div class="pin"><Icon name="mapPin" size={28} /></div>
@@ -25,17 +26,48 @@ const transit = [
       <button type="button" class="btn btn-outline" data-copy={org.address}><Icon name="copy" size={16} />주소 복사</button>
     </div>
   </div>
-  <script is:inline charset="UTF-8" class="daum_roughmap_loader_script" src="https://ssl.daumcdn.net/dmaps/map_js_init/roughmapLoader.js"></script>
-  <script is:inline charset="UTF-8">
-    (function () {
-      var box = document.getElementById('daumRoughmapContainer1695704520338');
-      var fb = document.querySelector('.map-fallback');
-      try {
-        new daum.roughmap.Lander({ timestamp: '1695704520338', key: '2gbfb', mapHeight: '420' }).render();
-      } catch (e) { box.hidden = true; fb.hidden = false; return; }
-      setTimeout(function () { if (!box.children.length) { box.hidden = true; fb.hidden = false; } }, 5000);
-    })();
-  </script>
+  {kakaoMapKey ? (
+    <script is:inline>
+      // 카카오맵 API: 주소를 좌표로 바꿔 표시(좌표를 코드에 박지 않음). 실패하면 대체 화면
+      (function () {
+        var box = document.getElementById('kakao-api-map'), fb = document.querySelector('.map-fallback');
+        var fail = function () { box.hidden = true; fb.hidden = false; };
+        var s = document.createElement('script');
+        s.src = 'https://dapi.kakao.com/v2/maps/sdk.js?autoload=false&libraries=services&appkey=' + encodeURIComponent(box.dataset.key);
+        s.onerror = fail;
+        s.onload = function () {
+          kakao.maps.load(function () {
+            new kakao.maps.services.Geocoder().addressSearch(box.dataset.addr, function (r, st) {
+              if (st !== kakao.maps.services.Status.OK) return fail();
+              var pos = new kakao.maps.LatLng(r[0].y, r[0].x);
+              var map = new kakao.maps.Map(box, { center: pos, level: 3 });
+              map.addControl(new kakao.maps.ZoomControl(), kakao.maps.ControlPosition.RIGHT);
+              map.setZoomable(false); // 페이지 스크롤 중 지도 확대 방지(버튼으로 확대)
+              new kakao.maps.Marker({ map: map, position: pos });
+              new kakao.maps.CustomOverlay({ map: map, position: pos, yAnchor: 2.3, content: '<div class="km-label"></div>' });
+              var lab = box.querySelector('.km-label'); if (lab) lab.textContent = box.dataset.label;
+            });
+          });
+        };
+        document.head.appendChild(s);
+      })();
+    </script>
+  ) : (
+    <>
+      {/* 카카오맵 약도 (2026.12 변경된 공식 스크립트 주소) */}
+      <script is:inline charset="UTF-8" class="daum_roughmap_loader_script" src="https://t1.kakaocdn.net/kakaomapweb/roughmap/loader/prod/roughmapLoader.js"></script>
+      <script is:inline charset="UTF-8">
+        (function () {
+          var box = document.getElementById('daumRoughmapContainer1695704520338');
+          var fb = document.querySelector('.map-fallback');
+          try {
+            new daum.roughmap.Lander({ timestamp: '1695704520338', key: '2gbfb', mapHeight: '420' }).render();
+          } catch (e) { box.hidden = true; fb.hidden = false; return; }
+          setTimeout(function () { if (!box.children.length) { box.hidden = true; fb.hidden = false; } }, 5000);
+        })();
+      </script>
+    </>
+  )}
 
   <ul class="transit" data-reveal>
     {transit.map((t) => (
