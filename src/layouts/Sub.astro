@@ -30,7 +30,7 @@ const lnb = group && !group.children.some((c) => c.href.includes('?')) && group.
       <div class="container">
         <ul>
           {lnb.map((c) => (
-            <li><a href={url(c.href)} aria-current={isActive(path, url(c.href)) ? 'page' : undefined}>{c.label}</a></li>
+            <li><a href={url(c.href)} aria-current={path.replace(/\/+$/, '') === url(c.href).split('?')[0].replace(/\/+$/, '') ? 'page' : undefined}>{c.label}</a></li>
           ))}
         </ul>
       </div>

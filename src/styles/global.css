@@ -672,3 +672,6 @@ img.img-missing { display: block; width: 100%; min-height: 160px; background: re
 .transit strong { display: block; font-size: 15.5px; letter-spacing: -.02em; }
 .transit p { margin-top: 4px; color: var(--ink-2); font-size: 14.5px; line-height: 1.6; }
 @media (max-width: 860px) { .transit { grid-template-columns: 1fr; } }
+
+.gov-badges .gb-emblem { width: 28px; height: 28px; object-fit: contain; flex: none; }
+[data-db-page="organization"] .prose { max-width: none; } [data-db-page="organization"] .prose img { margin-inline: auto; }

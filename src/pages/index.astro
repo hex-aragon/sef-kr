@@ -94,7 +94,7 @@ const tonePair: Record<string, [string, string]> = {
       <h2 id="gov-title" class="sr-only">공인 지정 및 협력기관</h2>
       <ul class="gov-badges">
         {designations.map((d) => (
-          <li><span class="gb-icon"><Icon name={d.icon} size={22} /></span><span>{d.title}</span></li>
+          <li><img class="gb-emblem" src={url('partners/gov-emblem.png')} alt="" width="28" height="28" /><span>{d.title}</span></li>
         ))}
       </ul>
     </div>
