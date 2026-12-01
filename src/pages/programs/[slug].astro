@@ -9,7 +9,7 @@ export function getStaticPaths() {
 }
 const { p } = Astro.props as { p: Program };
 const tonePair: Record<string, [string, string]> = {
-  blue: ['#3b7bf0', '#0f2f66'], orange: ['#ff9a5c', '#e8540f'], teal: ['#2dd4bf', '#0b6f68'], violet: ['#9f86ff', '#4c33b8'],
+  blue: ['#19a36f', '#0b5138'], orange: ['#4ade80', '#15803d'], teal: ['#2dd4bf', '#0b6f68'], violet: ['#9f86ff', '#4c33b8'],
 };
 const others = programs.filter((o) => o.slug !== p.slug);
 const applyHref = p.applyCategory ? url(`apply/?category=${encodeURIComponent(p.applyCategory)}`) : null;

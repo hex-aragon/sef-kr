@@ -1,9 +1,76 @@
 ---
 import Sub from '../../layouts/Sub.astro';
 import Icon from '../../components/Icon.astro';
-import { applyCategories, org } from '../../data/site';
+import { applyCategories, org, courses } from '../../data/site';
+import { url } from '../../lib/url';
 ---
-<Sub section="교육신청" title="교육신청" lead="원하시는 교육 분류를 선택하고 신청서를 작성해 주세요. 담당자가 확인 후 연락드립니다.">
+<Sub section="교육신청" title="교육신청" lead="진행 중인 연수 과정을 확인하고 신청서를 작성해 주세요. 담당자가 확인 후 연락드립니다.">
+  <!-- 원본 교육신청 게시판(boardid=edu) -->
+  <nav class="cat-tabs" aria-label="교육 분류">
+    <a href={url('apply/')} data-cat="" aria-current="page">전체</a>
+    {applyCategories.map((c) => <a href={url(`apply/?category=${encodeURIComponent(c)}`)} data-cat={c}>{c}</a>)}
+  </nav>
+  <div class="board-tools">
+    <p style="color:var(--ink-3);font-size:14px">전체 <b id="course-total" style="color:var(--ink)">{courses.length}</b>건</p>
+    <label class="search-field">
+      <span class="sr-only">연수 과정 검색</span>
+      <Icon name="search" size={18} />
+      <input type="search" id="course-q" placeholder="과정명·지사 검색" />
+    </label>
+  </div>
+  <table class="course-table">
+    <caption class="sr-only">연수 과정 목록</caption>
+    <thead><tr><th scope="col">구분</th><th scope="col">지사</th><th scope="col">연수과정명</th><th scope="col">연수기간</th><th scope="col">접수기간</th><th scope="col">연수장소</th><th scope="col">정원</th><th scope="col">비고</th></tr></thead>
+    <tbody>
+      {courses.map((c, i) => (
+        <tr data-course={c.id} data-cat={c.category} data-text={`${c.title} ${c.branch} ${c.place}`.toLowerCase()}>
+          <td class="num">{courses.length - i}</td><td>{c.branch}</td><td class="t">{c.title}</td>
+          <td class="num">{c.period.replace('~', ' ~ ')}</td><td class="num">{c.apply.replace('~', ' ~ ')}</td>
+          <td>{c.place}</td><td>{c.capacity}</td>
+          <td><button type="button" class="btn btn-outline btn-sm" data-open-course={c.id}>내용보기</button></td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+  <div class="course-cards">
+    {courses.map((c) => (
+      <article class="course-card" data-course={c.id} data-cat={c.category} data-text={`${c.title} ${c.branch} ${c.place}`.toLowerCase()}>
+        <span class="branch">{c.branch}</span>
+        <h3>{c.title}</h3>
+        <dl><dt>연수기간</dt><dd>{c.period}</dd><dt>접수기간</dt><dd>{c.apply}</dd><dt>연수장소</dt><dd>{c.place}</dd><dt>정원</dt><dd>{c.capacity}</dd></dl>
+        <button type="button" class="btn btn-outline btn-sm" style="justify-self:start" data-open-course={c.id}>내용보기</button>
+      </article>
+    ))}
+  </div>
+  <div class="empty" id="course-empty" hidden style="margin-top:8px">
+    <Icon name="calendar" size={36} />
+    <strong>현재 모집 중인 과정이 없습니다</strong>
+    <p>아래 신청서로 교육을 요청하시면 일정이 잡히는 대로 안내해 드립니다.</p>
+  </div>
+
+  {courses.map((c) => (
+    <dialog class="course-detail" id={`course-${c.id}`} aria-labelledby={`course-t-${c.id}`}>
+      <header><span class="chip">{c.category}</span><h2 id={`course-t-${c.id}`}>{c.title}</h2></header>
+      <div class="body">
+        <dl class="info-list" style="margin:0">
+          <div><dt>지사</dt><dd>{c.branch}</dd></div>
+          <div><dt>연수기간</dt><dd>{c.period}</dd></div>
+          <div><dt>접수기간</dt><dd>{c.apply}</dd></div>
+          <div><dt>연수장소</dt><dd>{c.place}</dd></div>
+          <div><dt>정원</dt><dd>{c.capacity}</dd></div>
+        </dl>
+        {c.detail
+          ? <div class="prose" set:html={c.detail} />
+          : <p class="notice-box" style="margin:0"><Icon name="help" size={18} /><span>세부 안내문은 준비 중입니다. 대표전화 <a href={`tel:${org.tel}`}><b>{org.tel}</b></a>로 문의해 주세요.</span></p>}
+      </div>
+      <footer>
+        <button type="button" class="btn btn-outline btn-sm" data-close-course>닫기</button>
+        <a class="btn btn-primary btn-sm" href={`#apply-form`} data-apply-course={c.category}>이 과정 신청하기</a>
+      </footer>
+    </dialog>
+  ))}
+
+  <h2 class="section-title" style="font-size:clamp(22px,2.6vw,30px);margin:72px 0 24px" id="apply-title">교육 신청서</h2>
   <div class="program-layout">
     <form class="card form" id="apply-form" novalidate>
       <fieldset class="field" style="border:0;padding:0;margin:0">
@@ -76,7 +143,7 @@ import { applyCategories, org } from '../../data/site';
         <strong style="font-size:18px">신청 절차</strong>
         <ol style="display:grid;gap:14px;counter-reset:s">
           {['신청서 작성', '담당자 확인 및 연락', '일정·장소 협의', '교육 진행'].map((s, i) => (
-            <li style="display:flex;gap:12px;align-items:center"><span class="chip" style="background:var(--navy-900);color:#fff;border:0;width:32px;height:32px;justify-content:center;padding:0">{i + 1}</span>{s}</li>
+            <li style="display:flex;gap:12px;align-items:center"><span class="chip" style="background:var(--brand-900);color:#fff;border:0;width:32px;height:32px;justify-content:center;padding:0">{i + 1}</span>{s}</li>
           ))}
         </ol>
       </div>
@@ -88,6 +155,46 @@ import { applyCategories, org } from '../../data/site';
     </aside>
   </div>
 
+  <script>
+    const params = new URLSearchParams(location.search);
+    const catRaw = params.get('category') || '';
+    const cat = catRaw.replace('수사구조사', '수상구조사');
+    const rows = [...document.querySelectorAll<HTMLElement>('[data-course][data-cat]')];
+    const q = document.getElementById('course-q') as HTMLInputElement;
+    document.querySelectorAll<HTMLAnchorElement>('.cat-tabs a').forEach((a) => {
+      if (a.dataset.cat === cat) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
+    const curTab = document.querySelector<HTMLElement>('.cat-tabs [aria-current]');
+    const tabBar = document.querySelector<HTMLElement>('.cat-tabs')!;
+    if (curTab) tabBar.scrollLeft = curTab.offsetLeft - tabBar.clientWidth / 2 + curTab.offsetWidth / 2;
+    function filter() {
+      const s = q.value.trim().toLowerCase();
+      const ids = new Set<string>();
+      rows.forEach((r) => {
+        const ok = (!cat || r.dataset.cat === cat) && (!s || r.dataset.text!.includes(s));
+        r.hidden = !ok; if (ok) ids.add(r.dataset.course!);
+      });
+      document.getElementById('course-total')!.textContent = String(ids.size);
+      document.getElementById('course-empty')!.hidden = ids.size > 0;
+    }
+    q.addEventListener('input', filter);
+    filter();
+    // 원본 상세 링크 호환: ?mode=view&idx=5
+    if (params.get('mode') === 'view' && params.get('idx')) (document.getElementById(`course-${params.get('idx')}`) as HTMLDialogElement | null)?.showModal();
+    document.querySelectorAll<HTMLElement>('[data-open-course]').forEach((b) => b.addEventListener('click', () => (document.getElementById(`course-${b.dataset.openCourse}`) as HTMLDialogElement).showModal()));
+    document.querySelectorAll<HTMLDialogElement>('.course-detail').forEach((d) => {
+      d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
+      d.querySelector('[data-close-course]')!.addEventListener('click', () => d.close());
+      d.querySelector<HTMLElement>('[data-apply-course]')!.addEventListener('click', (e) => {
+        e.preventDefault();
+        const c = (e.currentTarget as HTMLElement).dataset.applyCourse;
+        const r = [...document.querySelectorAll<HTMLInputElement>('input[name=category]')].find((i) => i.value === c);
+        if (r) r.checked = true;
+        d.close();
+        document.getElementById('apply-title')!.scrollIntoView({ behavior: 'smooth' });
+      });
+    });
+  </script>
   <script define:vars={{ to: org.email }}>
     const form = document.getElementById('apply-form');
     const result = document.getElementById('apply-result');

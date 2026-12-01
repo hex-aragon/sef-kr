@@ -261,3 +261,48 @@ export const faqs = [
  * 예) { src: 'images/gallery/2026-cpr.jpg', title: '교직원 응급처치 교육', date: '2026-05-01' }
  */
 export const gallery: { src: string; title: string; date: string }[] = [];
+
+/**
+ * 교육 과정 게시판 (원본 sub03_01.php?boardid=edu 목록).
+ * 원본 sef.kr에서 확인된 항목만 넣었다. 상세 본문(detail)은 원본 '내용보기' 자료를 받으면 채운다.
+ */
+export type Course = {
+  id: number;
+  category: string;
+  branch: string;
+  title: string;
+  period: string;
+  apply: string;
+  place: string;
+  capacity: string;
+  detail?: string;
+};
+export const courses: Course[] = [
+  {
+    id: 5,
+    category: '교직원 대상 구조 및 응급처치 교육',
+    branch: '국민안전교육진흥회(중부)',
+    title: '중부지역_교직원 대상 구조 및 응급처치 교육 안내(서울,경기,강원,충청)',
+    period: '2024-09-03~2032-07-01',
+    apply: '2024-09-03~2032-07-01',
+    place: '신청인 지정장소 및 학교',
+    capacity: '기수별 00명',
+  },
+  {
+    id: 3,
+    category: '교직원 대상 구조 및 응급처치 교육',
+    branch: '국민안전교육진흥회(남부)',
+    title: '남부지역_교직원 대상 구조 및 응급처치 교육',
+    period: '2024-06-27~2064-06-30',
+    apply: '2024-06-27~2080-12-31',
+    place: '학교',
+    capacity: '기수별 00명',
+  },
+];
+
+/** 연혁 – 원본은 3개 기간 페이지(sub01_03_01~03). 원본 자료를 받으면 items 를 채운다. */
+export const history: { key: string; label: string; items: { year: string; events: string[] }[] }[] = [
+  { key: '2021', label: '2021 – 현재', items: [] },
+  { key: '2016', label: '2016 – 2020', items: [] },
+  { key: '2009', label: '2009 – 2015', items: [] },
+];

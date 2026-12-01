@@ -9,7 +9,7 @@ const slides = [
   { tone: 'b', eyebrow: '교육부 · 행정안전부 지정 기관', title: ['배움이 곧', '<em>생명</em>을 지키는 힘'], lead: '교직원 직무연수, 분야별 전문가 양성, 진로체험과 자원봉사까지 현장 중심의 안전교육을 만나보세요.' },
 ];
 const tonePair: Record<string, [string, string]> = {
-  blue: ['#1f5fd1', '#0f2f66'], orange: ['#ff8a3d', '#e8540f'], teal: ['#14b8a6', '#0b6f68'], violet: ['#8b6cf0', '#4c33b8'],
+  blue: ['#12805a', '#0b5138'], orange: ['#22c55e', '#15803d'], teal: ['#14b8a6', '#0b6f68'], violet: ['#8b6cf0', '#4c33b8'],
 };
 const pops = popups.filter((p) => p.enabled);
 ---
@@ -21,11 +21,11 @@ const pops = popups.filter((p) => p.enabled);
         <div class={`hero-slide ${i === 0 ? 'is-active' : ''}`} data-tone={s.tone} aria-hidden={i !== 0 ? 'true' : undefined}>
           <svg class="hero-art" viewBox="0 0 1440 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
             {i === 0 ? (
-              <g fill="none" stroke="#fff">
+              <g fill="none" stroke="#0f6b49">
                 <circle cx="1080" cy="380" r="230" stroke-opacity=".14" stroke-width="2" />
                 <circle cx="1080" cy="380" r="320" stroke-opacity=".08" stroke-width="2" />
-                <circle cx="1080" cy="380" r="150" stroke-width="64" stroke-opacity=".9" stroke="#ff6b1a" />
-                <circle cx="1080" cy="380" r="150" stroke-width="64" stroke-dasharray="118 117.6" stroke="#fff" stroke-opacity=".95" />
+                <circle cx="1080" cy="380" r="150" stroke-width="64" stroke-opacity=".9" stroke="#16a34a" />
+                <circle cx="1080" cy="380" r="150" stroke-width="64" stroke-dasharray="118 117.6" stroke="#ffffff" stroke-opacity="1" />
                 <circle cx="1080" cy="380" r="182" stroke-opacity=".35" stroke-width="2" />
                 <circle cx="1080" cy="380" r="118" stroke-opacity=".35" stroke-width="2" />
                 <path d="M600 620c60 0 60-30 120-30s60 30 120 30 60-30 120-30 60 30 120 30 60-30 120-30 60 30 120 30 60-30 120-30" stroke-opacity=".25" stroke-width="3" />
@@ -33,10 +33,10 @@ const pops = popups.filter((p) => p.enabled);
               </g>
             ) : (
               <g>
-                <path d="M1080 150 1270 220v150c0 125-84 212-190 262-106-50-190-137-190-262V220z" fill="#fff" fill-opacity=".1" stroke="#fff" stroke-opacity=".35" stroke-width="2" />
-                <path d="M1046 280h68v68h68v68h-68v68h-68v-68h-68v-68h68z" fill="#ff6b1a" />
-                <circle cx="1080" cy="390" r="300" fill="none" stroke="#fff" stroke-opacity=".08" stroke-width="2" />
-                <path d="M820 300h80l30-60 40 120 30-60h60" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" transform="translate(-80 300)" />
+                <path d="M1080 150 1270 220v150c0 125-84 212-190 262-106-50-190-137-190-262V220z" fill="#ffffff" stroke="#0f6b49" stroke-opacity=".25" stroke-width="2" />
+                <path d="M1046 280h68v68h68v68h-68v68h-68v-68h-68v-68h68z" fill="#16a34a" />
+                <circle cx="1080" cy="390" r="300" fill="none" stroke="#0f6b49" stroke-opacity=".12" stroke-width="2" />
+                <path d="M820 300h80l30-60 40 120 30-60h60" fill="none" stroke="#0f6b49" stroke-opacity=".45" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" transform="translate(-80 300)" />
               </g>
             )}
           </svg>
@@ -103,7 +103,7 @@ const pops = popups.filter((p) => p.enabled);
           <div class="popzone-track" id="popzone-track">
             {pops.map((p) => (
               <article class="popzone-slide">
-                <span class="eyebrow" style="color:#ffb37a">Notice</span>
+                <span class="eyebrow" style="color:#86efac">Notice</span>
                 <h3>{p.title}</h3>
                 <p>{p.body}</p>
                 {p.cta && <a href={url(p.cta.href)} class="btn btn-primary">{p.cta.label} <Icon name="arrowRight" size={18} /></a>}
@@ -111,7 +111,7 @@ const pops = popups.filter((p) => p.enabled);
               </article>
             ))}
             <article class="popzone-slide">
-              <span class="eyebrow" style="color:#ffb37a">Contact</span>
+              <span class="eyebrow" style="color:#86efac">Contact</span>
               <h3>교육 문의는<br />언제든 편하게</h3>
               <p>전화 {org.tel} · 이메일 {org.email}<br />카카오톡 채널로도 상담하실 수 있습니다.</p>
               <a href={org.kakao} target="_blank" rel="noopener" class="btn btn-ghost">카카오톡 상담 <Icon name="external" size={16} /></a>
@@ -142,7 +142,7 @@ const pops = popups.filter((p) => p.enabled);
     <div class="container">
       <div class="section-head" data-reveal>
         <div>
-          <span class="eyebrow" style="color:#ffb37a">Trusted</span>
+          <span class="eyebrow" style="color:#86efac">Trusted</span>
           <h2 class="section-title">공신력 있는 안전교육 기관</h2>
           <p class="section-desc">국가와 공공기관이 인정한 전문성으로 교육합니다.</p>
         </div>

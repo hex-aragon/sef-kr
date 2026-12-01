@@ -1,21 +1,35 @@
 ---
 import Sub from '../../layouts/Sub.astro';
-import Icon from '../../components/Icon.astro';
-import { designations } from '../../data/site';
-import { url } from '../../lib/url';
+import Pending from '../../components/Pending.astro';
+import { history } from '../../data/site';
 ---
 <Sub section="기관소개" title="연혁" lead="국민안전교육진흥회가 걸어온 길입니다.">
-  <!-- 연혁 데이터는 원본 사이트(sub01_03_01)의 내용을 받아 아래 empty 블록을 타임라인으로 교체하세요 -->
-  <div class="empty" data-reveal>
-    <Icon name="calendar" size={40} />
-    <strong>연혁 정보를 정리하고 있습니다</strong>
-    <p>자세한 연혁은 전화 또는 이메일로 문의해 주세요.</p>
-    <p style="margin-top:20px"><a class="btn btn-outline" href={url('community/certifications/')}>인증 및 지정 현황 보기</a></p>
-  </div>
-  <h2 class="section-title" style="margin:72px 0 24px;font-size:clamp(22px,2.6vw,30px)">주요 지정 현황</h2>
-  <ul class="grid-2">
-    {designations.map((d) => (
-      <li class="feature tone-blue"><span class="f-icon tone-icon"><Icon name={d.icon} size={24} /></span><h3>{d.title}</h3></li>
+  <div class="seg" role="tablist" aria-label="연혁 기간" style="margin-bottom:32px">
+    {history.map((h, i) => (
+      <button type="button" role="tab" aria-selected={i === 0 ? 'true' : 'false'} aria-pressed={i === 0 ? 'true' : 'false'} aria-controls={`hist-${h.key}`} data-tab={h.key}>{h.label}</button>
     ))}
-  </ul>
+  </div>
+  {history.map((h, i) => (
+    <section id={`hist-${h.key}`} role="tabpanel" hidden={i !== 0} data-panel={h.key}>
+      {h.items.length ? (
+        <ol class="timeline">
+          {h.items.map((it) => (
+            <li><strong>{it.year}</strong><ul>{it.events.map((e) => <li>{e}</li>)}</ul></li>
+          ))}
+        </ol>
+      ) : (
+        <Pending icon="calendar" title={`${h.label} 연혁을 옮기고 있습니다`} />
+      )}
+    </section>
+  ))}
+  <script>
+    const tabs = [...document.querySelectorAll<HTMLButtonElement>('[data-tab]')];
+    function show(key: string) {
+      tabs.forEach((t) => { const on = t.dataset.tab === key; t.setAttribute('aria-selected', String(on)); t.setAttribute('aria-pressed', String(on)); });
+      document.querySelectorAll<HTMLElement>('[data-panel]').forEach((p) => (p.hidden = p.dataset.panel !== key));
+    }
+    tabs.forEach((t) => t.addEventListener('click', () => { show(t.dataset.tab!); history.replaceState(null, '', `?p=${t.dataset.tab}`); }));
+    const q = new URLSearchParams(location.search).get('p');
+    if (q && tabs.some((t) => t.dataset.tab === q)) show(q);
+  </script>
 </Sub>

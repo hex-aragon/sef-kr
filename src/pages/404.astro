@@ -18,7 +18,7 @@ import { url } from '../lib/url';
   <script>
     // 옛 주소(sub/subXX_XX.php) → 새 주소 자동 이동
     const map: Record<string, string> = {
-      sub01_01: 'about/', sub01_02: 'about/greeting/', sub01_03_01: 'about/history/', sub01_04: 'about/organization/', sub01_05: 'about/location/',
+      sub01_01: 'about/', sub01_02: 'about/greeting/', sub01_03_01: 'about/history/?p=2009', sub01_03_02: 'about/history/?p=2016', sub01_03_03: 'about/history/?p=2021', sub01_04: 'about/organization/', sub01_05: 'about/location/',
       sub02_01: 'programs/first-aid/', sub02_02: 'programs/teacher-training/', sub02_03: 'programs/playground/', sub02_04: 'programs/water-safety/',
       sub02_05: 'programs/expert/', sub02_06: 'programs/ggoomgil/', sub02_07: 'programs/volunteer/', sub03_01: 'apply/', sub04_01: 'news/',
       sub05_01: 'community/gallery/', sub05_02: 'community/faq/', sub05_03: 'community/certifications/', pop_privacy: 'privacy/', pop_email: 'email-policy/', index: '',
@@ -26,7 +26,9 @@ import { url } from '../lib/url';
     const m = location.pathname.match(/(?:sub\/)?(sub\d+(?:_\d+)+|pop_privacy|pop_email|index)\.(?:php|html)$/);
     if (m && m[1] in map) {
       const base = (import.meta.env.BASE_URL as string).replace(/\/$/, '');
-      location.replace(`${base}/${map[m[1]]}${location.search}`);
+      const target = map[m[1]];
+      const qs = location.search ? (target.includes('?') ? '&' : '?') + location.search.slice(1) : '';
+      location.replace(`${base}/${target}${qs}`);
     }
   </script>
 </Base>
