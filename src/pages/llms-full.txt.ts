@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { org, programs, designations } from '../data/site';
+import { org, programs, designations, orgChart } from '../data/site';
 import { getPages, getCourses, getFaq, getNews, plainText } from '../lib/content';
 
 export const GET: APIRoute = async ({ site }) => {
@@ -17,6 +17,7 @@ export const GET: APIRoute = async ({ site }) => {
     ...sec('기관 소개', u('about/'), plainText(page('about')?.body)),
     ...sec('회장인사말', u('about/greeting/'), plainText(page('greeting')?.body)),
     ...sec('연혁', u('about/history/'), hist.flatMap((p: any) => p.items.map((it: any) => `- ${it.year}: ${it.events.join(' / ')}`)).join('\n')),
+    ...sec('조직도', u('about/organization/'), [`${orgChart.line.join(' → ')} → ${orgChart.board}(${orgChart.side.map((x) => x.name).join(', ')}) → ${orgChart.office}`, ...orgChart.teams.map((t) => `- ${t.name}: ${t.duties.join(', ')}`)].join('\n')),
     ...programs.flatMap((p) => sec(`주요사업 · ${p.title}`, u(`programs/${p.slug}/`), plainText(page(`program-${p.slug}`)?.body) || p.summary)),
     ...courses.filter((c: any) => c.status !== 'hidden').flatMap((c: any) => sec(`교육과정 · ${c.title}`, u(`apply/course/${c.id}/`),
       [`분류: ${c.category}`, `지사: ${c.branch ?? '-'}`, `연수기간: ${c.period ?? '-'}`, `접수기간: ${c.apply_period ?? '-'}`, `장소: ${c.place ?? '-'}`, `정원: ${c.capacity ?? '-'}`, c.status === 'closed' ? '상태: 마감' : '', '', plainText(c.detail)].filter((x) => x !== '').join('\n'))),

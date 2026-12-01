@@ -1,0 +1,20 @@
+---
+import { orgChart as o } from '../data/site';
+---
+<figure class="orgc" aria-label="국민안전교육진흥회 조직도">
+  {o.line.map((n, i) => (<><div class={`oc-node${i === 0 ? ' oc-head' : ''}`}>{n}</div><span class="oc-v" aria-hidden="true"></span></>))}
+  <div class="oc-row">
+    <div class="oc-node">{o.board}</div>
+    <div class="oc-side">{o.side.map((s) => <div class={`oc-node oc-sub${s.audit ? ' oc-audit' : ''}`}>{s.name}</div>)}</div>
+  </div>
+  <span class="oc-v" aria-hidden="true"></span>
+  <div class="oc-node">{o.office}</div>
+  <ul class="oc-teams">
+    {o.teams.map((t) => (
+      <li>
+        <div class="oc-team">{t.name}</div>
+        <ul>{t.duties.map((d) => <li>{d}</li>)}</ul>
+      </li>
+    ))}
+  </ul>
+</figure>

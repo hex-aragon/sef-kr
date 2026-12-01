@@ -37,6 +37,7 @@ const jsonLd = {
     <meta charset="utf-8" />
     <script is:inline>
       // 배포로 사라진 옛 자산(/_astro/)을 불러오지 못하면 캐시를 피해 최신 페이지로 1회 새로고침
+      document.documentElement.classList.add('js');
       (function () {
         var K = 'sef:asset-retry', L = location;
         if (/[?&]_v=/.test(L.search) && history.replaceState) history.replaceState(null, '', L.pathname + L.search.replace(/([?&])_v=\d+&?/, '$1').replace(/[?&]$/, '') + L.hash);
@@ -87,17 +88,19 @@ const jsonLd = {
     {home && <LayerPopup />}
 
     <script>
-      // header shrink + to-top
+      // 스크롤 상태: 헤더 그림자 + 맨 위로 버튼
+      // 헤더 높이는 바꾸지 않는다(레이아웃이 움직이면 스크롤 위치가 밀려 떨림이 생김). 그림자·테두리만 바뀜.
       const header = document.getElementById('site-header')!;
       const top = document.getElementById('to-top')!;
-      const onScroll = () => {
+      let ticking = false;
+      const apply = () => {
+        ticking = false;
         const y = scrollY;
-        // 켜짐·꺼짐 기준을 달리해(히스테리시스) 경계에서 깜빡이지 않게
-        if (y > 24) header.classList.add('is-scrolled'); else if (y < 4) header.classList.remove('is-scrolled');
+        header.classList.toggle('is-scrolled', y > 4);
         top.classList.toggle('is-on', y > 600);
       };
-      addEventListener('scroll', onScroll, { passive: true });
-      onScroll();
+      addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(apply); } }, { passive: true });
+      apply();
       top.addEventListener('click', () => scrollTo({ top: 0, behavior: 'smooth' }));
 
       // mobile drawer
