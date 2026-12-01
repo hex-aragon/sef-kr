@@ -9,44 +9,35 @@ export function getStaticPaths() {
   return programs.map((p) => ({ params: { slug: p.slug }, props: { p } }));
 }
 const { p } = Astro.props as { p: Program };
-const tonePair: Record<string, [string, string]> = {
-  blue: ['#19a36f', '#0b5138'], orange: ['#4ade80', '#15803d'], teal: ['#2dd4bf', '#0b6f68'], violet: ['#9f86ff', '#4c33b8'],
-};
-const others = programs.filter((o) => o.slug !== p.slug);
 const applyHref = p.applyCategory ? url(`apply/?category=${encodeURIComponent(p.applyCategory)}`) : null;
 ---
 <Sub section="주요사업" title={p.title} lead={p.summary}>
-  <div class="program-layout">
-    <div>
-      <div><DbPage slug={`program-${p.slug}`}>
-      <div class="prose" data-reveal>
-        <h2>사업 개요</h2>
-        <p>{p.summary}</p>
-        <h3>교육 대상</h3>
-        <div style="display:flex;flex-wrap:wrap;gap:8px">{p.audience.map((a) => <span class="chip"><Icon name="users" size={14} />{a}</span>)}</div>
-        <h3>운영 안내</h3>
-        <ul>
-          <li>교육 일정, 장소, 인원은 신청 기관과 협의하여 정합니다.</li>
-          <li>세부 커리큘럼과 비용은 대표전화 또는 이메일로 문의해 주세요.</li>
-          {p.external && <li>본 사업은 외부 공공 플랫폼과 연계하여 운영됩니다.</li>}
-        </ul>
-      </div>
-      </DbPage></div>
+  {p.external?.note && (
+    <div class="notice-box" style="margin-bottom:32px"><Icon name="info" size={20} /><div>{p.external.note} <a href={p.external.href} target="_blank" rel="noopener"><strong>{p.external.href.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')}</strong></a></div></div>
+  )}
+  <DbPage slug={`program-${p.slug}`}>
+    <div class="prose">
+      <h2>사업 개요</h2>
+      <p>{p.summary}</p>
+      <h3>교육 대상</h3>
+      <div style="display:flex;flex-wrap:wrap;gap:8px">{p.audience.map((a) => <span class="chip"><Icon name="users" size={14} />{a}</span>)}</div>
+      <h3>운영 안내</h3>
+      <ul>
+        <li>교육 일정, 장소, 인원은 신청 기관과 협의하여 정합니다.</li>
+        <li>세부 커리큘럼과 비용은 대표전화 또는 이메일로 문의해 주세요.</li>
+      </ul>
     </div>
-    <aside class="aside-card">
-      <div class="card" style="display:grid;gap:14px">
-        <strong style="font-size:18px">이 교육이 필요하신가요?</strong>
-        {applyHref && <a class="btn btn-primary" href={applyHref}>교육 신청하기 <Icon name="arrowRight" size={18} /></a>}
-        {p.external && <a class="btn btn-navy" href={p.external.href} target="_blank" rel="noopener">{p.external.label} <Icon name="external" size={16} /></a>}
-        <a class="btn btn-outline" href={`tel:${org.tel}`}><Icon name="phone" size={18} />{org.tel}</a>
-        <a class="btn btn-outline" href={org.kakao} target="_blank" rel="noopener"><Icon name="chat" size={18} />카카오톡 상담</a>
-      </div>
-      <div class="card">
-        <strong style="display:block;margin-bottom:10px">다른 사업 보기</strong>
-        <ul style="display:grid;gap:2px">
-          {others.map((o) => <li><a class="link-more" style="padding:6px 0;font-weight:600;color:var(--ink-2)" href={url(`programs/${o.slug}/`)}>{o.title}</a></li>)}
-        </ul>
-      </div>
-    </aside>
-  </div>
+  </DbPage>
+
+  <section class="cta-box" aria-label="교육 신청 및 문의">
+    <div>
+      <h2>이 교육이 필요하신가요?</h2>
+      <p>신청서를 남겨주시면 담당자가 확인 후 연락드립니다. 전화로도 바로 상담하실 수 있습니다.</p>
+    </div>
+    <div class="cta-box-actions">
+      {applyHref && <a class="btn btn-primary btn-lg" href={applyHref}>교육 신청하기 <Icon name="arrowRight" size={18} /></a>}
+      {p.external && <a class="btn btn-secondary btn-lg" href={p.external.href} target="_blank" rel="noopener">{p.external.label} <Icon name="external" size={16} /></a>}
+      <a class="btn btn-outline btn-lg" href={`tel:${org.tel}`}><Icon name="phone" size={18} />{org.tel}</a>
+    </div>
+  </section>
 </Sub>

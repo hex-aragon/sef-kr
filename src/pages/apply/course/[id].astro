@@ -18,7 +18,8 @@ const desc = `${c.category} · ${c.title}. 연수기간 ${c.period ?? '-'}, 장�
     <dl class="info-list" style="margin-top:24px">{info.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
     {c.status !== 'closed' && (
       <p style="margin-top:24px;display:flex;gap:10px;flex-wrap:wrap">
-        <a class="btn btn-primary" href={url(`apply/?category=${encodeURIComponent(c.category)}#apply-form`)}>이 과정 신청하기 <Icon name="arrowRight" size={18} /></a>
+        {/psea\.kr|사이버/.test(`${c.place ?? ''} ${c.title}`) && <a class="btn btn-primary" href={org.cyber} target="_blank" rel="noopener">사이버교육센터에서 수강하기 <Icon name="external" size={16} /><span class="sr-only">(새창)</span></a>}
+        <a class={`btn ${/psea\.kr|사이버/.test(`${c.place ?? ''} ${c.title}`) ? 'btn-outline' : 'btn-primary'}`} href={url(`apply/?category=${encodeURIComponent(c.category)}#apply-form`)}>이 과정 신청하기 <Icon name="arrowRight" size={18} /></a>
         <a class="btn btn-outline" href={`tel:${org.tel}`}><Icon name="phone" size={18} />{org.tel}</a>
       </p>
     )}

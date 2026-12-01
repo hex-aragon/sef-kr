@@ -1,5 +1,6 @@
 ---
 import Icon from './Icon.astro';
+import Logo from './Logo.astro';
 import { nav, org } from '../data/site';
 import { url, isActive } from '../lib/url';
 
@@ -11,7 +12,7 @@ const sectionActive = (item: (typeof nav)[number]) =>
 <header class="site-header" id="site-header">
   <div class="container header-inner">
     <a href={url('')} class="brand" aria-label={`${org.name} 홈`}>
-      <img class="brand-logo" src={url('brand/logo.png')} alt={org.name} width="247" height="50" />
+      <Logo />
     </a>
 
     <nav class="gnb" id="gnb" aria-label="주메뉴">
@@ -33,11 +34,9 @@ const sectionActive = (item: (typeof nav)[number]) =>
 
     <div class="header-actions">
       <button type="button" class="icon-btn search-trigger" data-open-palette aria-label="사이트 검색 (Ctrl+K)">
-        <Icon name="search" size={20} /><span>검색</span><span class="kbd">Ctrl K</span>
+        <Icon name="search" size={20} /><span>검색</span>
       </button>
-      <a href={org.kakao} target="_blank" rel="noopener" class="icon-btn kakao-btn" aria-label="카카오톡 채널 상담 (새창)">
-        <Icon name="chat" size={20} />
-      </a>
+      <a href={url('apply/')} class="btn btn-primary btn-apply">교육신청</a>
       <button type="button" class="icon-btn menu-btn" data-open-drawer aria-label="전체 메뉴 열기" aria-controls="drawer">
         <Icon name="menu" size={22} />
       </button>
@@ -47,7 +46,7 @@ const sectionActive = (item: (typeof nav)[number]) =>
 
 <dialog class="drawer" id="drawer" aria-label="전체 메뉴">
   <div class="drawer-head">
-    <a href={url('')} class="brand"><img class="brand-logo" src={url('brand/logo.png')} alt={org.name} width="247" height="50" /></a>
+    <a href={url('')} class="brand" aria-label={`${org.name} 홈`}><Logo /></a>
     <button type="button" class="icon-btn" data-close-drawer aria-label="메뉴 닫기"><Icon name="x" size={22} /></button>
   </div>
   <div class="drawer-body">
@@ -65,6 +64,7 @@ const sectionActive = (item: (typeof nav)[number]) =>
       <a href={`tel:${org.tel}`}><Icon name="phone" size={18} />{org.tel}</a>
       <a href={`mailto:${org.email}`}><Icon name="mail" size={18} />{org.email}</a>
       <a href={org.kakao} target="_blank" rel="noopener"><Icon name="chat" size={18} />카카오톡 채널 상담</a>
+      <a href={org.cyber} target="_blank" rel="noopener"><Icon name="external" size={18} />사이버교육센터 (psea.kr)</a>
     </div>
   </div>
 </dialog>

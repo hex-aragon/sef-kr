@@ -1,38 +1,65 @@
 ---
-/** 레이어 팝업('오늘 하루 창 열지 않기'). 관리자에서 등록한 팝업(layer=true, 노출기간 내)을 표시 */
+/**
+ * 알림 카드 (기존 '레이어 팝업' 대체).
+ * 화면을 가리는 모달 대신 화면 왼쪽 아래에 작은 카드로 띄운다.
+ *  - 페이지를 계속 보고 누를 수 있음(비차단), Esc·닫기로 바로 닫힘
+ *  - '오늘 하루 보지 않기' / 닫기 / 여러 건이면 이전·다음
+ * 관리자 > 팝업·팝업존 에서 '레이어 표시'로 등록한 항목이 나온다.
+ */
+import Icon from './Icon.astro';
 ---
-<div id="layer-popups"></div>
+<aside class="notice-dock" id="notice-dock" aria-label="알림" hidden>
+  <div class="nd-head">
+    <span class="nd-tag"><Icon name="bell" size={14} />알림 <span data-nd-count></span></span>
+    <div class="nd-nav" data-nd-nav hidden>
+      <button type="button" data-nd="prev" aria-label="이전 알림"><Icon name="chevronLeft" size={16} /></button>
+      <button type="button" data-nd="next" aria-label="다음 알림"><Icon name="chevronRight" size={16} /></button>
+    </div>
+    <button type="button" class="nd-x" data-nd="close" aria-label="알림 닫기"><Icon name="x" size={18} /></button>
+  </div>
+  <div class="nd-body" data-nd-body aria-live="polite"></div>
+  <div class="nd-foot">
+    <button type="button" data-nd="today">오늘 하루 보지 않기</button>
+    <button type="button" data-nd="close">닫기</button>
+  </div>
+</aside>
 <script>
   import { sb, esc, mediaUrl, siteLink } from '../lib/sb';
-  const KEY = (id: number) => `sef:popup:${id}`;
+  const KEY = 'sef:notice-hide';
   const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' });
   const store = {
     get(k: string) { try { return localStorage.getItem(k); } catch { return null; } },
-    set(k: string, v: string) { try { localStorage.setItem(k, v); } catch { /* private mode */ } },
+    set(k: string, v: string) { try { localStorage.setItem(k, v); } catch { /* 저장 불가 환경 */ } },
   };
+  const dock = document.getElementById('notice-dock')!;
+  const body = dock.querySelector<HTMLElement>('[data-nd-body]')!;
+  const count = dock.querySelector<HTMLElement>('[data-nd-count]')!;
   (async () => {
-    const { data } = await sb.from('popups').select('id,title,body,image_path,link,link_label').eq('layer', true).order('sort', { ascending: false }).order('id', { ascending: false });
-    const list = (data ?? []).filter((p) => store.get(KEY(p.id)) !== today());
-    const wrap = document.getElementById('layer-popups')!;
-    list.forEach((p, i) => {
-      const dlg = document.createElement('dialog');
-      dlg.className = 'layer-popup';
-      dlg.setAttribute('aria-labelledby', `lp-${p.id}`);
-      const ext = p.link && /^https?:/.test(p.link);
-      dlg.innerHTML = `${p.image_path
-        ? `<a class="lp-image" ${p.link ? `href="${esc(siteLink(p.link))}"${ext ? ' target="_blank" rel="noopener"' : ''}` : ''}><img src="${esc(mediaUrl(p.image_path))}" alt="${esc(p.title)}" /></a><h2 id="lp-${p.id}" class="sr-only">${esc(p.title)}</h2>`
-        : `<div class="lp-visual"><span class="tag">NOTICE</span><h2 id="lp-${p.id}">${esc(p.title)}</h2>${p.body ? `<p>${esc(p.body)}</p>` : ''}</div>
-           ${p.link ? `<div class="lp-body"><a class="btn btn-primary" href="${esc(siteLink(p.link))}"${ext ? ' target="_blank" rel="noopener"' : ''}>${esc(p.link_label || '자세히 보기')}</a></div>` : ''}`}
-        <div class="lp-foot"><label><input type="checkbox" data-popup-today /> 오늘 하루 창 열지 않기</label><button type="button" data-popup-close>닫기</button></div>`;
-      wrap.append(dlg);
-      const close = () => {
-        if (dlg.querySelector<HTMLInputElement>('[data-popup-today]')!.checked) store.set(KEY(p.id), today());
-        dlg.close();
-      };
-      dlg.querySelector('[data-popup-close]')!.addEventListener('click', close);
-      dlg.addEventListener('cancel', (e) => { e.preventDefault(); close(); });
-      dlg.addEventListener('click', (e) => { if (e.target === dlg) close(); });
-      setTimeout(() => dlg.showModal(), 600 + i * 200);
+    if (store.get(KEY) === today()) return;
+    const { data } = await sb.from('popups').select('id,title,body,image_path,link,link_label').eq('layer', true)
+      .order('sort', { ascending: false }).order('id', { ascending: false });
+    const list = data ?? [];
+    if (!list.length) return;
+    let i = 0;
+    const render = () => {
+      const p = list[i];
+      const ext = !!p.link && /^https?:/.test(p.link);
+      const attrs = p.link ? `href="${esc(siteLink(p.link))}"${ext ? ' target="_blank" rel="noopener"' : ''}` : '';
+      body.innerHTML = `${p.image_path ? `<a class="nd-img" ${attrs}><img src="${esc(mediaUrl(p.image_path))}" alt="" /></a>` : ''}
+        <strong class="nd-title">${esc(p.title)}</strong>${p.body ? `<p>${esc(p.body)}</p>` : ''}
+        ${p.link ? `<a class="btn btn-primary nd-go" ${attrs}>${esc(p.link_label || '자세히 보기')}${ext ? ' <span class="sr-only">(새창)</span>' : ''}</a>` : ''}`;
+      count.textContent = list.length > 1 ? `${i + 1}/${list.length}` : '';
+    };
+    dock.querySelector<HTMLElement>('[data-nd-nav]')!.hidden = list.length < 2;
+    const close = () => { dock.classList.remove('is-on'); setTimeout(() => (dock.hidden = true), 250); };
+    dock.addEventListener('click', (e) => {
+      const act = (e.target as HTMLElement).closest<HTMLElement>('[data-nd]')?.dataset.nd;
+      if (act === 'prev' || act === 'next') { i = (i + (act === 'next' ? 1 : -1) + list.length) % list.length; render(); }
+      else if (act === 'today') { store.set(KEY, today()); close(); }
+      else if (act === 'close') close();
     });
+    dock.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+    render();
+    setTimeout(() => { dock.hidden = false; requestAnimationFrame(() => dock.classList.add('is-on')); }, 900);
   })();
 </script>

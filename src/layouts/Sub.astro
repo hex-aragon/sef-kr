@@ -10,43 +10,49 @@ const group = nav.find((n) => n.label === section);
 const path = Astro.url.pathname;
 // 교육신청 하위(쿼리 기반)는 LNB 대신 페이지 내 필터로 처리
 const lnb = group && !group.children.some((c) => c.href.includes('?')) && group.children.length > 1 ? group.children : null;
+const cur = (h: string) => path.replace(/\/+$/, '') === url(h).split('?')[0].replace(/\/+$/, '');
 const abs = (h: string) => new URL(h, Astro.site).href;
 const crumbs = [{ name: '홈', item: abs(url('')) }, ...(group ? [{ name: section, item: abs(url(group.href)) }] : []), ...(crumb && crumb.href !== url(group?.href ?? '') ? [{ name: crumb.label, item: abs(crumb.href) }] : []), { name: title, item: abs(Astro.url.pathname) }];
 const breadcrumbLd = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: crumbs.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.name, item: c.item })) };
 ---
 <Base title={title} description={description ?? lead} image={image} type={crumb ? 'article' : 'website'} published={published} ld={[breadcrumbLd]}>
-  <section class="sub-hero">
-    <div class="hero-grid" aria-hidden="true"></div>
-    <div class="container">
-      <nav class="breadcrumb" aria-label="현재 위치">
-        <a href={url('')}><Icon name="home" size={16} label="홈" /></a>
-        <Icon name="chevronRight" size={14} />
-        {group ? <a href={url(group.href)}>{section}</a> : <span>{section}</span>}
-        {crumb && crumb.href !== url(group?.href ?? '') && (<><Icon name="chevronRight" size={14} /><a href={crumb.href}>{crumb.label}</a></>)}
-        {group && section !== title && (<><Icon name="chevronRight" size={14} /><span aria-current="page">{title}</span></>)}
-      </nav>
-      <h1>{title}</h1>
-      {lead && <p>{lead}</p>}
-    </div>
-  </section>
-  {lnb && (
-    <nav class="lnb" aria-label={`${section} 하위메뉴`}>
-      <div class="container">
+  <div class={`container sub-wrap${lnb ? ' has-side' : ''}`}>
+    {lnb && (
+      <aside class="side-nav" aria-label={`${section} 메뉴`}>
+        <h2>{section}</h2>
         <ul>
           {lnb.map((c) => (
-            <li><a href={url(c.href)} aria-current={path.replace(/\/+$/, '') === url(c.href).split('?')[0].replace(/\/+$/, '') ? 'page' : undefined}>{c.label}</a></li>
+            <li><a href={url(c.href)} aria-current={cur(c.href) ? 'page' : undefined}>{c.label}<Icon name="chevronRight" size={16} /></a></li>
           ))}
         </ul>
+      </aside>
+    )}
+    <div class="sub-main">
+      <header class="page-head">
+        <nav class="breadcrumb" aria-label="현재 위치">
+          <a href={url('')}><Icon name="home" size={16} label="홈" /></a>
+          <Icon name="chevronRight" size={14} />
+          {group ? <a href={url(group.href)}>{section}</a> : <span>{section}</span>}
+          {crumb && crumb.href !== url(group?.href ?? '') && (<><Icon name="chevronRight" size={14} /><a href={crumb.href}>{crumb.label}</a></>)}
+          {group && section !== title && (<><Icon name="chevronRight" size={14} /><span aria-current="page">{title}</span></>)}
+        </nav>
+        <h1>{title}</h1>
+        {lead && <p class="page-lead">{lead}</p>}
+      </header>
+      {lnb && (
+        <nav class="lnb" aria-label={`${section} 하위메뉴`}>
+          <ul>
+            {lnb.map((c) => <li><a href={url(c.href)} aria-current={cur(c.href) ? 'page' : undefined}>{c.label}</a></li>)}
+          </ul>
+        </nav>
+      )}
+      <div class="sub-body">
+        <slot />
       </div>
-    </nav>
-  )}
-  <div class="sub-body">
-    <div class="container">
-      <slot />
     </div>
   </div>
   <script>
-    // 현재 LNB 탭이 보이도록 스크롤
+    // 모바일: 현재 탭이 보이도록 가로 스크롤
     const cur = document.querySelector<HTMLElement>('.lnb [aria-current]');
     const ul = cur?.closest('ul');
     if (cur && ul) ul.scrollLeft = cur.offsetLeft - ul.clientWidth / 2 + cur.offsetWidth / 2;

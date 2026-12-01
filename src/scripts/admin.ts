@@ -203,13 +203,13 @@ const ENTITIES: Record<string, Entity> = {
     ],
   },
   popups: {
-    title: '팝업·팝업존', table: 'popups', folder: 'popups', order: [['sort', false], ['id', false]], search: ['title'],
+    title: '알림·배너', table: 'popups', folder: 'popups', order: [['sort', false], ['id', false]], search: ['title'],
     defaults: { enabled: true, layer: true, sort: 0 },
     columns: [
       { label: '이미지', render: (r) => r.image_path ? `<img class="thumb" src="${esc(mediaUrl(r.image_path))}" alt="" />` : '' },
       { label: '제목', render: (r) => `<b>${esc(r.title)}</b>` },
       { label: '노출 기간', render: (r) => `${r.starts_at ? fmtDT(r.starts_at) : '즉시'} ~ ${r.ends_at ? fmtDT(r.ends_at) : '계속'}` },
-      { label: '레이어', render: (r) => r.layer ? '예' : '팝업존만' },
+      { label: '표시 방식', render: (r) => r.layer ? '알림 카드' : '메인 배너' },
       { label: '상태', render: (r) => { const now = new Date(); const on = r.enabled && (!r.starts_at || new Date(r.starts_at) <= now) && (!r.ends_at || new Date(r.ends_at) > now); return on ? '<span class="chip green">노출중</span>' : '<span class="chip gray">미노출</span>'; } },
     ],
     fields: [
@@ -221,7 +221,7 @@ const ENTITIES: Record<string, Entity> = {
       { key: 'starts_at', label: '노출 시작', type: 'datetime', half: true },
       { key: 'ends_at', label: '노출 종료', type: 'datetime', hint: '지나면 자동으로 내려감', half: true },
       { key: 'sort', label: '정렬 순서', type: 'number', half: true },
-      { key: 'layer', label: '첫 화면 레이어 팝업으로도 띄우기', type: 'bool', half: true },
+      { key: 'layer', label: '첫 화면 알림 카드로 띄우기 (끄면 메인 배너 줄에 표시)', type: 'bool', half: true },
       { key: 'enabled', label: '사용', type: 'bool' },
     ],
   },

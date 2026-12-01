@@ -38,6 +38,8 @@ const jsonLd = {
     <script is:inline>
       // 배포로 사라진 옛 자산(/_astro/)을 불러오지 못하면 캐시를 피해 최신 페이지로 1회 새로고침
       document.documentElement.classList.add('js');
+      // 글자 크기(사용자 설정) — 깜빡임 없이 먼저 적용
+      try { var fs = localStorage.getItem('sef:fs'); if (fs) document.documentElement.dataset.fs = fs; } catch (_) {}
       (function () {
         var K = 'sef:asset-retry', L = location;
         if (/[?&]_v=/.test(L.search) && history.replaceState) history.replaceState(null, '', L.pathname + L.search.replace(/([?&])_v=\d+&?/, '$1').replace(/[?&]$/, '') + L.hash);
@@ -60,7 +62,8 @@ const jsonLd = {
     <link rel="sitemap" type="application/xml" href={url('sitemap.xml')} />
     <meta name="theme-color" content="#073b29" />
     <link rel="canonical" href={canonical} />
-    <link rel="icon" type="image/png" href={url('brand/mark.png')} />
+    <link rel="icon" type="image/svg+xml" href={url('favicon.svg')} />
+    <link rel="alternate icon" type="image/png" href={url('brand/mark.png')} />
     <meta property="og:type" content={type} />
     <meta property="og:site_name" content={org.name} />
     <meta property="og:title" content={fullTitle} />
@@ -75,7 +78,21 @@ const jsonLd = {
   </head>
   <body class={home ? 'is-home' : ''}>
     <a href="#main" class="skip-link">본문 바로가기</a>
-    <div class="gov-strip"><div class="container"><span><b>교육부 산하 비영리 민간단체</b><span class="gs-more"><span class="dot">|</span>행정안전부 안전관리 지원기관<span class="dot">|</span>국가자격 수상구조사 교육기관</span></span><a href={`tel:${org.tel}`}>대표전화 {org.tel}</a></div></div>
+    <div class="util-bar">
+      <div class="container">
+        <p class="ub-orgs"><b>교육부 산하 비영리 민간단체</b><span class="ub-more"> · 행정안전부 안전관리 지원기관 · 국가자격 수상구조사 교육기관</span></p>
+        <div class="ub-right">
+          <a class="ub-link" href={org.cyber} target="_blank" rel="noopener" title="사이버교육센터 (새창)">사이버교육센터<Icon name="external" size={13} /></a>
+          <div class="fs-ctrl" role="group" aria-label="글자 크기">
+            <span class="fs-label">글자 크기</span>
+            <button type="button" data-fs-step="-1" aria-label="글자 작게">가<sup>−</sup></button>
+            <output data-fs-now aria-live="polite">100%</output>
+            <button type="button" data-fs-step="1" aria-label="글자 크게">가<sup>+</sup></button>
+          </div>
+          <a class="ub-tel" href={`tel:${org.tel}`}><Icon name="phone" size={14} />{org.tel}</a>
+        </div>
+      </div>
+    </div>
     <Header />
     <main id="main">
       <slot />
@@ -102,6 +119,21 @@ const jsonLd = {
       addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(apply); } }, { passive: true });
       apply();
       top.addEventListener('click', () => scrollTo({ top: 0, behavior: 'smooth' }));
+
+      // 글자 크기 조절 (90~130%, 브라우저에 기억)
+      {
+        const steps = ['90', '100', '110', '120', '130'];
+        const root = document.documentElement;
+        const now = document.querySelector<HTMLOutputElement>('[data-fs-now]');
+        const show = () => { if (now) now.textContent = `${root.dataset.fs || '100'}%`; };
+        document.querySelectorAll<HTMLButtonElement>('[data-fs-step]').forEach((b) => b.addEventListener('click', () => {
+          const i = Math.max(0, Math.min(steps.length - 1, steps.indexOf(root.dataset.fs || '100') + Number(b.dataset.fsStep)));
+          root.dataset.fs = steps[i];
+          try { localStorage.setItem('sef:fs', steps[i]); } catch { /* 저장 불가 환경 */ }
+          show();
+        }));
+        show();
+      }
 
       // mobile drawer
       const drawer = document.getElementById('drawer') as HTMLDialogElement;

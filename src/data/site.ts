@@ -13,6 +13,8 @@ export const org = {
   email: 'sys7@hanmail.net',
   kakao: 'https://pf.kakao.com/_XSnnu',
   since: 2023,
+  /** 어린이놀이시설 안전관리자 사이버교육센터 */
+  cyber: 'https://www.psea.kr/',
 };
 
 /**
@@ -43,7 +45,7 @@ export type Program = {
   /** 교육신청 폼에서 미리 선택될 분류 */
   applyCategory?: string;
   /** 외부 플랫폼 연계 사업 */
-  external?: { label: string; href: string };
+  external?: { label: string; href: string; note?: string };
 };
 
 /** 주요사업 */
@@ -80,6 +82,7 @@ export const programs: Program[] = [
     summary: '어린이놀이시설 안전관리자를 대상으로 하는 안전관리 교육입니다.',
     audience: ['어린이놀이시설 안전관리자'],
     applyCategory: '어린이놀이시설 안전관리자 교육',
+    external: { label: '사이버교육센터 바로가기', href: 'https://www.psea.kr/', note: '온라인 사이버교육은 국민안전교육진흥회 사이버교육센터에서 수강할 수 있습니다.' },
   },
   {
     slug: 'water-safety',

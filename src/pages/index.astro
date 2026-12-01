@@ -1,250 +1,217 @@
 ---
+/**
+ * 메인 (KRDS 방식)
+ *  - 자동 넘김 배너 대신 고정 배너 1장 + '자주 찾는 서비스'
+ *  - 교육과정·소식·현장 사진은 빌드 시 미리 렌더링(검색엔진 노출), 화면에서는 그대로 사용
+ */
 import Base from '../layouts/Base.astro';
 import Icon from '../components/Icon.astro';
-import { programs, quickLinks, designations, org } from '../data/site';
+import { programs, designations, org } from '../data/site';
 import { url } from '../lib/url';
+import { getCourses, getNews, getGallery, mediaUrlSSR, fmtDateSSR } from '../lib/content';
 
-const slides = [
-  { img: 'brand/hero1', eyebrow: '교육부 산하 비영리 민간단체', title: ['<em>안전</em>은 생명!', '아는 만큼 <em>안전</em>합니다.'], lead: '구조·응급처치부터 수상안전, 어린이놀이시설 안전관리까지 국민의 생활 속 안전 역량을 키웁니다.' },
-  { img: 'brand/hero2', eyebrow: '행정안전부 안전관리 지원기관', title: ['배움이 곧', '<em>생명</em>을 지키는 힘'], lead: '전문 강사진의 심폐소생술·응급처치 교육으로 학교와 지역사회의 안전을 지킵니다.' },
+const courses = (await getCourses()).filter((c: any) => c.status !== 'hidden')
+  .sort((a: any, b: any) => Number(a.status === 'closed') - Number(b.status === 'closed')).slice(0, 5);
+const news = (await getNews()).slice(0, 5);
+const gallery = (await getGallery()).slice(0, 8);
+const newsHref = (p: any) => p.link || url(`news/${p.id}/`);
+
+const services = [
+  { icon: 'clipboard', title: '교육 신청', desc: '연수·교육 신청서 작성', href: url('apply/') },
+  { icon: 'monitor', title: '사이버교육센터', desc: '놀이시설 안전관리자 온라인 수강', href: org.cyber, ext: true, hot: true },
+  { icon: 'scale', title: '안전법령 및 소식', desc: '법령 개정·공지 확인', href: url('news/') },
+  { icon: 'help', title: '자주찾는질문', desc: '신청·수료 관련 안내', href: url('community/faq/') },
+  { icon: 'mapPin', title: '오시는길', desc: '부산 사직실내체육관', href: url('about/location/') },
+  { icon: 'chat', title: '카카오톡 상담', desc: '채널로 간편 문의', href: org.kakao, ext: true },
 ];
 ---
 <Base home>
-  <!-- HERO: 슬라이드 + 이전/다음 + 카운터 + 재생/정지 -->
-  <section class="hero" aria-roledescription="carousel" aria-label="메인 비주얼">
-    <div class="hero-slides">
-      {slides.map((s, i) => (
-        <div class={`hero-slide ${i === 0 ? 'is-active' : ''}`} aria-hidden={i !== 0 ? 'true' : undefined}>
-          <picture>
-            <source media="(max-width: 640px)" srcset={url(`${s.img}-m.webp`)} />
-            <img class="hero-photo" src={url(`${s.img}.webp`)} alt="" width="1920" height="500" fetchpriority={i === 0 ? 'high' : undefined} loading={i === 0 ? undefined : 'lazy'} />
-          </picture>
-        </div>
-      ))}
-    </div>
+  <!-- 배너 -->
+  <section class="hero" aria-labelledby="hero-title">
+    <picture>
+      <source media="(max-width: 760px)" srcset={url('brand/hero2-m.webp')} />
+      <img class="hero-photo" src={url('brand/hero2.webp')} alt="" width="1920" height="500" fetchpriority="high" />
+    </picture>
     <div class="container hero-inner">
-      {slides.map((s, i) => (
-        <div class="hero-copy" data-index={i} hidden={i !== 0}>
-          <span class="hero-eyebrow"><span class="dot"></span>{s.eyebrow}</span>
-          <h1 set:html={s.title.join('<br />')} />
-          <p class="hero-lead">{s.lead}</p>
+      <div class="hero-copy">
+        <p class="hero-eyebrow">국민 생활안전 교육 전문기관</p>
+        <h1 id="hero-title">안전은 생명!<br />아는 만큼 <em>안전</em>합니다.</h1>
+        <p class="hero-lead">구조·응급처치부터 수상안전, 어린이놀이시설 안전관리까지<br class="pc" /> 학교와 지역사회의 안전 역량을 키웁니다.</p>
+        <div class="hero-cta">
+          <a href={url('apply/')} class="btn btn-primary btn-lg">교육 신청하기 <Icon name="arrowRight" size={18} /></a>
+          <a href={`tel:${org.tel}`} class="btn btn-white btn-lg"><Icon name="phone" size={18} />{org.tel}</a>
         </div>
-      ))}
-      <div class="hero-cta">
-        <a href={url('apply/')} class="btn btn-primary">교육 신청하기 <Icon name="arrowRight" size={18} /></a>
-        <a href={url('about/')} class="btn btn-ghost">기관 소개</a>
       </div>
-    </div>
-
-    <div class="hero-controls">
-      <div class="container">
-        <button type="button" class="hero-ctrl" data-hero="prev" aria-label="이전 슬라이드"><Icon name="chevronLeft" size={18} /></button>
-        <span class="hero-count" aria-live="polite"><b data-hero-cur>1</b> / {slides.length}</span>
-        <button type="button" class="hero-ctrl" data-hero="next" aria-label="다음 슬라이드"><Icon name="chevronRight" size={18} /></button>
-        <div class="hero-progress" aria-hidden="true"><span></span></div>
-        <button type="button" class="hero-ctrl" data-hero="toggle" aria-label="자동재생 정지" aria-pressed="false">
-          <span data-ico="pause"><Icon name="pause" size={16} /></span>
-          <span data-ico="play" hidden><Icon name="play" size={16} /></span>
-        </button>
-      </div>
+      <nav class="svc" aria-labelledby="svc-title">
+        <h2 id="svc-title">자주 찾는 서비스</h2>
+        <ul>
+          {services.map((s) => (
+            <li>
+              <a href={s.href} class={s.hot ? 'is-hot' : undefined} {...(s.ext ? { target: '_blank', rel: 'noopener' } : {})}>
+                <span class="svc-ico"><Icon name={s.icon} size={22} /></span>
+                <span class="svc-txt"><strong>{s.title}{s.ext && <span class="sr-only">(새창)</span>}</strong><small>{s.desc}</small></span>
+                <Icon name={s.ext ? 'external' : 'chevronRight'} size={16} />
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
     </div>
   </section>
 
-  <!-- 주요사업 바로가기 -->
-  <nav class="program-dock" aria-label="주요사업 바로가기">
-    <div class="container">
-      <ul>
-        {programs.map((p) => (
-          <li class={`tone-${p.tone}`}>
-            <a href={url(`programs/${p.slug}/`)}>
-              <span class="pd-icon">{p.img ? <img src={url(p.img)} alt="" width="52" height="52" /> : <Icon name={p.icon} size={28} />}</span>
-              <span>{p.title}</span>
-            </a>
-          </li>
-        ))}
-      </ul>
-    </div>
-  </nav>
-
-  <!-- 공인 지정 + 협력기관 -->
+  <!-- 공인 지정 -->
   <section class="gov-band" aria-labelledby="gov-title">
     <div class="container">
-      <h2 id="gov-title" class="sr-only">공인 지정 및 협력기관</h2>
+      <h2 id="gov-title" class="sr-only">공인 지정 현황</h2>
       <ul class="gov-badges">
         {designations.map((d) => (
           <li><img class="gb-emblem" src={url('brand/gov-emblem.png')} alt="" width="30" height="29" /><span>{d.title}</span></li>
         ))}
       </ul>
     </div>
-    <div class="partners">
-      <div class="container">
-        <div class="partners-head">
-          <strong>함께하는 기관</strong>
-          <div class="partners-ctrl">
-            <button type="button" class="hero-ctrl" data-pt="prev" aria-label="이전 기관"><Icon name="chevronLeft" size={18} /></button>
-            <button type="button" class="hero-ctrl" data-pt="toggle" aria-label="자동 넘김 정지" aria-pressed="false"><Icon name="pause" size={16} /></button>
-            <button type="button" class="hero-ctrl" data-pt="next" aria-label="다음 기관"><Icon name="chevronRight" size={18} /></button>
-          </div>
-        </div>
-        <ul class="partners-track" id="partners-track" aria-label="협력기관 목록" aria-busy="true">
-          <li class="partner-card skeleton-row"></li><li class="partner-card skeleton-row"></li><li class="partner-card skeleton-row"></li><li class="partner-card skeleton-row"></li>
-        </ul>
-      </div>
-    </div>
   </section>
 
-  <!-- 팝업존 + 바로가기 -->
-  <section class="section">
+  <!-- 관리자 등록 배너(팝업존) -->
+  <section class="container banner-row" id="banner-row" aria-label="알림 배너" hidden></section>
+
+  <!-- 주요사업 -->
+  <section class="section" aria-labelledby="pg-title">
     <div class="container">
-      <div class="section-head" data-reveal>
-        <div>
-          <span class="eyebrow">Quick Menu</span>
-          <h2 class="section-title">필요한 정보를 빠르게 찾아보세요</h2>
-        </div>
+      <div class="section-head">
+        <h2 id="pg-title" class="section-title">주요사업</h2>
+        <a href={url(`programs/${programs[0].slug}/`)} class="link-more">전체 보기 <Icon name="chevronRight" size={16} /></a>
       </div>
-      <div class="hub">
-        <div class="popzone" data-reveal>
-          <div class="popzone-track" id="popzone-track">
-            <article class="popzone-slide">
-              <span class="eyebrow" style="color:#86efac">Contact</span>
-              <h3>교육 문의는<br />언제든 편하게</h3>
-              <p>전화 {org.tel} · 이메일 {org.email}<br />카카오톡 채널로도 상담하실 수 있습니다.</p>
-              <a href={org.kakao} target="_blank" rel="noopener" class="btn btn-ghost">카카오톡 상담 <Icon name="external" size={16} /></a>
-              <Icon name="chat" class="deco" size={220} />
-            </article>
-          </div>
-          <div class="popzone-bar">
-            <strong>팝업존</strong>
-            <div class="dots" id="popzone-dots" role="tablist" aria-label="팝업존 슬라이드 선택"></div>
-          </div>
-        </div>
-        <div class="quick-grid">
-          {quickLinks.map((q, i) => (
-            <a href={url(q.href)} class={`quick-card tone-${q.tone}`} data-reveal style={`--d:${i * 80}ms`}>
-              <span class="qc-icon tone-icon"><Icon name={q.icon} size={26} /></span>
-              <h3>{q.title}</h3>
-              <p>{q.desc}</p>
-              <span class="qc-go">바로가기 <Icon name="arrowRight" size={16} /></span>
+      <ul class="program-grid">
+        {programs.map((p) => (
+          <li>
+            <a href={url(`programs/${p.slug}/`)}>
+              <span class="pg-icon">{p.img ? <img src={url(p.img)} alt="" width="48" height="48" /> : <Icon name={p.icon} size={28} />}</span>
+              <strong>{p.title}</strong>
             </a>
-          ))}
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- 교육 현장 (갤러리 최신 사진) -->
-  <section class="section field-sec">
-    <div class="container">
-      <div class="section-head" data-reveal>
-        <div>
-          <span class="eyebrow">Field</span>
-          <h2 class="section-title">안전교육 현장</h2>
-          <p class="section-desc">전국의 학교와 기관에서 진행한 안전교육 모습입니다.</p>
-        </div>
-        <a href={url('community/gallery/')} class="btn btn-outline">갤러리 전체 보기 <Icon name="arrowRight" size={18} /></a>
-      </div>
-      <ul class="field-grid" id="field-grid" aria-busy="true">
-        <li class="skeleton-row"></li><li class="skeleton-row"></li><li class="skeleton-row"></li><li class="skeleton-row"></li>
+          </li>
+        ))}
       </ul>
     </div>
   </section>
 
-  <!-- CTA -->
-  <section class="section" style="padding-top:0">
-    <div class="container">
-      <div class="cta-band" data-reveal>
-        <div>
-          <h2>우리 학교·기관에 맞는 안전교육이 필요하신가요?</h2>
-          <p>교육 분류를 선택하고 신청서를 남겨주시면 담당자가 연락드립니다.</p>
+  <!-- 교육과정 + 소식 -->
+  <section class="section section-gray" aria-label="교육과정과 소식">
+    <div class="container board-2">
+      <div class="mini-board">
+        <div class="section-head">
+          <h2 class="section-title sm">교육과정 안내</h2>
+          <a href={url('apply/')} class="link-more">전체 보기 <Icon name="chevronRight" size={16} /></a>
         </div>
-        <div class="cta-actions">
-          <a href={url('apply/')} class="btn btn-navy">교육 신청하기 <Icon name="arrowRight" size={18} /></a>
-          <a href={`tel:${org.tel}`} class="btn btn-ghost"><Icon name="phone" size={18} />{org.tel}</a>
+        {courses.length ? (
+          <ul>
+            {courses.map((c: any) => (
+              <li>
+                <a href={url(`apply/course/${c.id}/`)}>
+                  <span class={`state ${c.status === 'closed' ? 'is-closed' : 'is-open'}`}>{c.status === 'closed' ? '마감' : '접수중'}</span>
+                  <span class="mb-title">{c.title}</span>
+                  <span class="mb-meta">{c.period}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        ) : <p class="mb-empty">등록된 교육과정이 없습니다. 대표전화로 문의해 주세요.</p>}
+      </div>
+      <div class="mini-board">
+        <div class="section-head">
+          <h2 class="section-title sm">안전법령 및 소식</h2>
+          <a href={url('news/')} class="link-more">전체 보기 <Icon name="chevronRight" size={16} /></a>
+        </div>
+        {news.length ? (
+          <ul>
+            {news.map((p: any) => (
+              <li>
+                <a href={newsHref(p)} {...(p.link ? { target: '_blank', rel: 'noopener' } : {})}>
+                  {p.category && <span class="state">{p.category}</span>}
+                  <span class="mb-title">{p.title}</span>
+                  <time class="mb-meta" datetime={p.published_at}>{fmtDateSSR(p.published_at)}</time>
+                </a>
+              </li>
+            ))}
+          </ul>
+        ) : <p class="mb-empty">등록된 소식이 없습니다.</p>}
+      </div>
+    </div>
+  </section>
+
+  <!-- 교육 현장 -->
+  {gallery.length > 0 && (
+    <section class="section" aria-labelledby="field-title">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2 id="field-title" class="section-title">안전교육 현장</h2>
+            <p class="section-desc">전국의 학교와 기관에서 진행한 안전교육 모습입니다.</p>
+          </div>
+          <a href={url('community/gallery/')} class="link-more">갤러리 전체 보기 <Icon name="chevronRight" size={16} /></a>
+        </div>
+        <ul class="field-grid">
+          {gallery.map((g: any) => (
+            <li>
+              <a href={url(`community/gallery/${g.id}/`)} class="field-card">
+                <img src={mediaUrlSSR(g.images?.[0] || g.image_path)} alt="" loading="lazy" decoding="async" />
+                <span class="fc-txt"><strong>{g.title}</strong>{g.taken_on && <time datetime={g.taken_on}>{fmtDateSSR(g.taken_on)}</time>}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )}
+
+  <!-- 함께하는 기관 -->
+  <section class="partners" aria-labelledby="pt-title">
+    <div class="container">
+      <div class="partners-head">
+        <h2 id="pt-title">함께하는 기관</h2>
+        <div class="partners-ctrl">
+          <button type="button" class="ctrl-btn" data-pt="prev" aria-label="이전 기관"><Icon name="chevronLeft" size={18} /></button>
+          <button type="button" class="ctrl-btn" data-pt="toggle" aria-label="자동 넘김 정지" aria-pressed="false"><Icon name="pause" size={16} /></button>
+          <button type="button" class="ctrl-btn" data-pt="next" aria-label="다음 기관"><Icon name="chevronRight" size={18} /></button>
         </div>
       </div>
+      <ul class="partners-track" id="partners-track" aria-label="협력기관 목록" aria-busy="true">
+        <li class="partner-card skeleton-row"></li><li class="partner-card skeleton-row"></li><li class="partner-card skeleton-row"></li><li class="partner-card skeleton-row"></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 문의 -->
+  <section class="section contact-sec" aria-labelledby="ct-title">
+    <div class="container">
+      <h2 id="ct-title" class="section-title">교육 문의</h2>
+      <ul class="contact-grid">
+        <li><Icon name="phone" size={26} /><div><strong>전화 상담</strong><a href={`tel:${org.tel}`} class="big">{org.tel}</a><small>팩스 {org.fax}</small></div></li>
+        <li><Icon name="chat" size={26} /><div><strong>카카오톡 상담</strong><a href={org.kakao} target="_blank" rel="noopener" class="btn btn-kakao">채널 바로가기 <span class="sr-only">(새창)</span></a></div></li>
+        <li><Icon name="mail" size={26} /><div><strong>이메일</strong><a href={`mailto:${org.email}`} class="big sm">{org.email}</a><small>교육 신청서는 온라인으로도 접수합니다</small></div></li>
+      </ul>
     </div>
   </section>
 </Base>
 
 <script>
-  // ----- HERO slider -----
-  const slides = [...document.querySelectorAll<HTMLElement>('.hero-slide')];
-  const copies = [...document.querySelectorAll<HTMLElement>('.hero-copy')];
-  const cur = document.querySelector('[data-hero-cur]')!;
-  const bar = document.querySelector<HTMLElement>('.hero-progress span')!;
-  const toggle = document.querySelector<HTMLButtonElement>('[data-hero="toggle"]')!;
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const DURATION = 6000;
-  let idx = 0, playing = !reduce, t0 = performance.now(), raf = 0, elapsed = 0;
-
-  function go(n: number) {
-    idx = (n + slides.length) % slides.length;
-    slides.forEach((s, i) => { s.classList.toggle('is-active', i === idx); s.setAttribute('aria-hidden', String(i !== idx)); });
-    copies.forEach((c, i) => (c.hidden = i !== idx));
-    cur.textContent = String(idx + 1);
-    elapsed = 0; t0 = performance.now();
-  }
-  function tick(now: number) {
-    if (playing) {
-      const p = Math.min((elapsed + now - t0) / DURATION, 1);
-      bar.style.width = `${p * 100}%`;
-      if (p >= 1) go(idx + 1);
-    }
-    raf = requestAnimationFrame(tick);
-  }
-  function setPlaying(v: boolean) {
-    if (!v) elapsed += performance.now() - t0; else t0 = performance.now();
-    playing = v;
-    toggle.setAttribute('aria-pressed', String(!v));
-    toggle.setAttribute('aria-label', v ? '자동재생 정지' : '자동재생 시작');
-    toggle.querySelector<HTMLElement>('[data-ico=pause]')!.hidden = !v;
-    toggle.querySelector<HTMLElement>('[data-ico=play]')!.hidden = v;
-  }
-  document.querySelector('[data-hero="prev"]')!.addEventListener('click', () => go(idx - 1));
-  document.querySelector('[data-hero="next"]')!.addEventListener('click', () => go(idx + 1));
-  toggle.addEventListener('click', () => setPlaying(!playing));
-  setPlaying(playing);
-  raf = requestAnimationFrame(tick);
-  document.addEventListener('visibilitychange', () => { if (document.hidden && playing) setPlaying(false); });
-
-  // swipe on hero
-  let sx = 0;
-  const hero = document.querySelector<HTMLElement>('.hero')!;
-  hero.addEventListener('pointerdown', (e) => (sx = e.clientX));
-  hero.addEventListener('pointerup', (e) => { const dx = e.clientX - sx; if (Math.abs(dx) > 60) go(idx + (dx < 0 ? 1 : -1)); });
-
-  // ----- 팝업존 (DB 팝업 + 문의 슬라이드, scroll-snap + dots) -----
   import { sb, esc, mediaUrl, siteLink } from '../lib/sb';
-  const track = document.getElementById('popzone-track')!;
-  const dotsWrap = document.getElementById('popzone-dots')!;
-  function initPopzone() {
-    const pages = track.children.length;
-    dotsWrap.innerHTML = Array.from({ length: pages }, (_, i) => `<button type="button" role="tab" aria-label="${i + 1}번 슬라이드" aria-current="${i === 0}"></button>`).join('');
-    const dots = [...dotsWrap.querySelectorAll('button')];
-    dots.forEach((d, i) => d.addEventListener('click', () => track.scrollTo({ left: track.clientWidth * i, behavior: 'smooth' })));
-    track.addEventListener('scroll', () => {
-      const i = Math.round(track.scrollLeft / track.clientWidth);
-      dots.forEach((d, j) => d.setAttribute('aria-current', String(i === j)));
-    }, { passive: true });
-    if (pages < 2) return;
-    const pzTimer = setInterval(() => {
-      const i = Math.round(track.scrollLeft / track.clientWidth);
-      track.scrollTo({ left: track.clientWidth * ((i + 1) % pages), behavior: 'smooth' });
-    }, 5000);
-    track.addEventListener('pointerenter', () => clearInterval(pzTimer), { once: true });
-  }
+
+  // ----- 관리자 등록 배너(레이어 아님) -----
   (async () => {
-    const { data } = await sb.from('popups').select('id,title,body,image_path,link,link_label').order('sort', { ascending: false }).order('id', { ascending: false });
-    const arrow = '<svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
-    const html = (data ?? []).map((p) => `<article class="popzone-slide${p.image_path ? ' has-image' : ''}">
-      ${p.image_path ? `<img class="pz-img" src="${esc(mediaUrl(p.image_path))}" alt="${esc(p.title)}" loading="lazy" />` : ''}
-      <span class="eyebrow" style="color:#86efac">Notice</span><h3>${esc(p.title)}</h3>${p.body ? `<p>${esc(p.body)}</p>` : ''}
-      ${p.link ? `<a href="${esc(siteLink(p.link))}" class="btn btn-primary"${/^https?:/.test(p.link) ? ' target="_blank" rel="noopener"' : ''}>${esc(p.link_label || '자세히 보기')} ${arrow}</a>` : ''}</article>`).join('');
-    track.insertAdjacentHTML('afterbegin', html);
-    initPopzone();
+    const { data } = await sb.from('popups').select('id,title,body,image_path,link,link_label').eq('layer', false)
+      .order('sort', { ascending: false }).order('id', { ascending: false }).limit(3);
+    const row = document.getElementById('banner-row')!;
+    if (!data?.length) return;
+    row.innerHTML = data.map((p) => {
+      const ext = !!p.link && /^https?:/.test(p.link);
+      const tag = p.link ? `a href="${esc(siteLink(p.link))}"${ext ? ' target="_blank" rel="noopener"' : ''}` : 'div';
+      return `<${tag} class="banner-card">${p.image_path ? `<img src="${esc(mediaUrl(p.image_path))}" alt="" loading="lazy" />` : ''}
+        <span><strong>${esc(p.title)}</strong>${p.body ? `<small>${esc(p.body)}</small>` : ''}</span></${tag.split(' ')[0]}>`;
+    }).join('');
+    row.hidden = false;
   })();
 
-  // ----- 협력기관 로고 슬라이더 -----
+  // ----- 협력기관 로고 슬라이더 (정지 버튼 제공) -----
   const ptTrack = document.getElementById('partners-track')!;
   const ptToggle = document.querySelector<HTMLButtonElement>('[data-pt="toggle"]')!;
   let ptAuto = !matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -258,18 +225,18 @@ const slides = [
   };
   document.querySelector('[data-pt="prev"]')!.addEventListener('click', () => ptMove(-1));
   document.querySelector('[data-pt="next"]')!.addEventListener('click', () => ptMove(1));
+  const ICON_PAUSE = '<svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M8 4v16M16 4v16"/></svg>';
+  const ICON_PLAY = '<svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg>';
   const ptSetAuto = (v: boolean) => {
     ptAuto = v;
     ptToggle.setAttribute('aria-pressed', String(!v));
     ptToggle.setAttribute('aria-label', v ? '자동 넘김 정지' : '자동 넘김 시작');
-    ptToggle.innerHTML = v
-      ? '<svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M8 4v16M16 4v16"/></svg>'
-      : '<svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg>';
+    ptToggle.innerHTML = v ? ICON_PAUSE : ICON_PLAY;
   };
   ptToggle.addEventListener('click', () => ptSetAuto(!ptAuto));
   ['pointerenter', 'focusin'].forEach((ev) => ptTrack.addEventListener(ev, () => (ptHover = true)));
   ['pointerleave', 'focusout'].forEach((ev) => ptTrack.addEventListener(ev, () => (ptHover = false)));
-  setInterval(() => { if (ptAuto && !ptHover && !document.hidden) ptMove(1); }, 3000);
+  setInterval(() => { if (ptAuto && !ptHover && !document.hidden) ptMove(1); }, 4000);
   ptSetAuto(ptAuto);
   (async () => {
     const { data } = await sb.from('partners').select('id,name,logo_path,link').order('sort', { ascending: false }).order('id');
@@ -284,17 +251,5 @@ const slides = [
         ? `<a class="partner-card" href="${esc(p.link)}" target="_blank" rel="noopener" title="${esc(p.name)} (새창)">${inner}</a>`
         : `<span class="partner-card">${inner}</span>`}</li>`;
     }).join('');
-  })();
-
-  // ----- 교육 현장: 갤러리 최신 8건 -----
-  (async () => {
-    const box = document.getElementById('field-grid')!;
-    const { data } = await sb.from('gallery').select('id,title,taken_on,image_path,images,legacy_idx').eq('published', true)
-      .order('taken_on', { ascending: false, nullsFirst: false }).order('legacy_idx', { ascending: false }).limit(8);
-    box.removeAttribute('aria-busy');
-    const gl = (import.meta.env.BASE_URL as string).replace(/\/$/, '') + '/community/gallery/';
-    box.innerHTML = (data ?? []).map((g) => `<li><a href="${gl}?idx=${g.legacy_idx ?? g.id}" class="field-card">
-      <img src="${esc(mediaUrl((g.images?.[0]) || g.image_path))}" alt="" loading="lazy" decoding="async" />
-      <span class="fc-txt"><strong>${esc(g.title)}</strong><time>${esc((g.taken_on || '').replaceAll('-', '.'))}</time></span></a></li>`).join('');
   })();
 </script>
