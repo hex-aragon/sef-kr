@@ -18,12 +18,7 @@ const applyHref = p.applyCategory ? url(`apply/?category=${encodeURIComponent(p.
 <Sub section="주요사업" title={p.title} lead={p.summary}>
   <div class="program-layout">
     <div>
-      <div class="program-visual" style={`--c1:${tonePair[p.tone][0]};--c2:${tonePair[p.tone][1]}`} data-reveal>
-        <span class="ring" style="width:70%;aspect-ratio:1"></span>
-        <span class="ring" style="width:95%;aspect-ratio:1"></span>
-        <Icon name={p.icon} class="big" size={200} />
-      </div>
-      <div style="margin-top:48px"><DbPage slug={`program-${p.slug}`}>
+      <div><DbPage slug={`program-${p.slug}`}>
       <div class="prose" data-reveal>
         <h2>사업 개요</h2>
         <p>{p.summary}</p>

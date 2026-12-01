@@ -5,45 +5,23 @@ import { programs, quickLinks, designations, org } from '../data/site';
 import { url } from '../lib/url';
 
 const slides = [
-  { tone: 'a', eyebrow: '국민 안전교육 전문기관', title: ['<em>안전</em>은 생명!', '아는 만큼 <em>안전</em>합니다.'], lead: '구조·응급처치부터 수상안전, 어린이놀이시설 안전관리까지. 국민안전교육진흥회가 생활 속 안전 역량을 함께 키웁니다.' },
-  { tone: 'b', eyebrow: '교육부 · 행정안전부 지정 기관', title: ['배움이 곧', '<em>생명</em>을 지키는 힘'], lead: '교직원 직무연수, 분야별 전문가 양성, 진로체험과 자원봉사까지 현장 중심의 안전교육을 만나보세요.' },
+  { img: 'brand/hero1', eyebrow: '교육부 산하 비영리 민간단체', title: ['<em>안전</em>은 생명!', '아는 만큼 <em>안전</em>합니다.'], lead: '구조·응급처치부터 수상안전, 어린이놀이시설 안전관리까지 국민의 생활 속 안전 역량을 키웁니다.' },
+  { img: 'brand/hero2', eyebrow: '행정안전부 안전관리 지원기관', title: ['배움이 곧', '<em>생명</em>을 지키는 힘'], lead: '전문 강사진의 심폐소생술·응급처치 교육으로 학교와 지역사회의 안전을 지킵니다.' },
 ];
-const tonePair: Record<string, [string, string]> = {
-  blue: ['#12805a', '#0b5138'], orange: ['#22c55e', '#15803d'], teal: ['#14b8a6', '#0b6f68'], violet: ['#8b6cf0', '#4c33b8'],
-};
 ---
 <Base home>
   <!-- HERO: 슬라이드 + 이전/다음 + 카운터 + 재생/정지 -->
   <section class="hero" aria-roledescription="carousel" aria-label="메인 비주얼">
     <div class="hero-slides">
       {slides.map((s, i) => (
-        <div class={`hero-slide ${i === 0 ? 'is-active' : ''}`} data-tone={s.tone} aria-hidden={i !== 0 ? 'true' : undefined}>
-          <svg class="hero-art" viewBox="0 0 1440 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-            {i === 0 ? (
-              <g fill="none" stroke="#0f6b49">
-                <circle cx="1080" cy="380" r="230" stroke-opacity=".14" stroke-width="2" />
-                <circle cx="1080" cy="380" r="320" stroke-opacity=".08" stroke-width="2" />
-                <circle cx="1080" cy="380" r="150" stroke-width="64" stroke-opacity=".9" stroke="#16a34a" />
-                <circle cx="1080" cy="380" r="150" stroke-width="64" stroke-dasharray="118 117.6" stroke="#ffffff" stroke-opacity="1" />
-                <circle cx="1080" cy="380" r="182" stroke-opacity=".35" stroke-width="2" />
-                <circle cx="1080" cy="380" r="118" stroke-opacity=".35" stroke-width="2" />
-                <path d="M600 620c60 0 60-30 120-30s60 30 120 30 60-30 120-30 60 30 120 30 60-30 120-30 60 30 120 30 60-30 120-30" stroke-opacity=".25" stroke-width="3" />
-                <path d="M640 680c60 0 60-30 120-30s60 30 120 30 60-30 120-30 60 30 120 30 60-30 120-30 60 30 120 30" stroke-opacity=".15" stroke-width="3" />
-              </g>
-            ) : (
-              <g>
-                <path d="M1080 150 1270 220v150c0 125-84 212-190 262-106-50-190-137-190-262V220z" fill="#ffffff" stroke="#0f6b49" stroke-opacity=".25" stroke-width="2" />
-                <path d="M1046 280h68v68h68v68h-68v68h-68v-68h-68v-68h68z" fill="#16a34a" />
-                <circle cx="1080" cy="390" r="300" fill="none" stroke="#0f6b49" stroke-opacity=".12" stroke-width="2" />
-                <path d="M820 300h80l30-60 40 120 30-60h60" fill="none" stroke="#0f6b49" stroke-opacity=".45" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" transform="translate(-80 300)" />
-              </g>
-            )}
-          </svg>
+        <div class={`hero-slide ${i === 0 ? 'is-active' : ''}`} aria-hidden={i !== 0 ? 'true' : undefined}>
+          <picture>
+            <source media="(max-width: 640px)" srcset={url(`${s.img}-m.webp`)} />
+            <img class="hero-photo" src={url(`${s.img}.webp`)} alt="" width="1920" height="500" fetchpriority={i === 0 ? 'high' : undefined} loading={i === 0 ? undefined : 'lazy'} />
+          </picture>
         </div>
       ))}
     </div>
-    <div class="hero-grid" aria-hidden="true"></div>
-
     <div class="container hero-inner">
       {slides.map((s, i) => (
         <div class="hero-copy" data-index={i} hidden={i !== 0}>
@@ -79,7 +57,7 @@ const tonePair: Record<string, [string, string]> = {
         {programs.map((p) => (
           <li class={`tone-${p.tone}`}>
             <a href={url(`programs/${p.slug}/`)}>
-              <span class="pd-icon tone-icon"><Icon name={p.icon} size={28} /></span>
+              <span class="pd-icon">{p.img ? <img src={url(p.img)} alt="" width="52" height="52" /> : <Icon name={p.icon} size={28} />}</span>
               <span>{p.title}</span>
             </a>
           </li>
@@ -94,7 +72,7 @@ const tonePair: Record<string, [string, string]> = {
       <h2 id="gov-title" class="sr-only">공인 지정 및 협력기관</h2>
       <ul class="gov-badges">
         {designations.map((d) => (
-          <li><img class="gb-emblem" src={url('partners/gov-emblem.png')} alt="" width="28" height="28" /><span>{d.title}</span></li>
+          <li><img class="gb-emblem" src={url('brand/gov-emblem.png')} alt="" width="30" height="29" /><span>{d.title}</span></li>
         ))}
       </ul>
     </div>
@@ -154,34 +132,20 @@ const tonePair: Record<string, [string, string]> = {
     </div>
   </section>
 
-  <!-- 교육 프로그램 롤링 -->
-  <section class="section">
+  <!-- 교육 현장 (갤러리 최신 사진) -->
+  <section class="section field-sec">
     <div class="container">
       <div class="section-head" data-reveal>
         <div>
-          <span class="eyebrow">Programs</span>
-          <h2 class="section-title">국민안전교육진흥회의 교육 프로그램</h2>
+          <span class="eyebrow">Field</span>
+          <h2 class="section-title">안전교육 현장</h2>
+          <p class="section-desc">전국의 학교와 기관에서 진행한 안전교육 모습입니다.</p>
         </div>
-        <div class="marquee-controls">
-          <button type="button" class="icon-btn" id="marquee-toggle" aria-label="롤링 일시정지" aria-pressed="false"><Icon name="pause" size={18} /></button>
-          <a href={url(`programs/${programs[0].slug}/`)} class="btn btn-outline">전체 사업 보기</a>
-        </div>
+        <a href={url('community/gallery/')} class="btn btn-outline">갤러리 전체 보기 <Icon name="arrowRight" size={18} /></a>
       </div>
-    </div>
-    <div class="marquee" id="marquee">
-      {[0, 1].map((dup) => (
-        <ul class="marquee-track" aria-hidden={dup === 1 ? 'true' : undefined}>
-          {programs.map((p) => (
-            <li>
-              <a href={url(`programs/${p.slug}/`)} class="marquee-card" style={`--c1:${tonePair[p.tone][0]};--c2:${tonePair[p.tone][1]}`} tabindex={dup === 1 ? -1 : undefined}>
-                <Icon name={p.icon} size={36} />
-                <strong>{p.title}</strong>
-                <Icon name={p.icon} class="big" size={140} />
-              </a>
-            </li>
-          ))}
-        </ul>
-      ))}
+      <ul class="field-grid" id="field-grid" aria-busy="true">
+        <li class="skeleton-row"></li><li class="skeleton-row"></li><li class="skeleton-row"></li><li class="skeleton-row"></li>
+      </ul>
     </div>
   </section>
 
@@ -322,13 +286,15 @@ const tonePair: Record<string, [string, string]> = {
     }).join('');
   })();
 
-  // ----- marquee 일시정지 버튼 -----
-  const mq = document.getElementById('marquee')!;
-  const mt = document.getElementById('marquee-toggle')!;
-  mt.addEventListener('click', () => {
-    const paused = mt.getAttribute('aria-pressed') !== 'true';
-    mt.setAttribute('aria-pressed', String(paused));
-    mt.setAttribute('aria-label', paused ? '롤링 재생' : '롤링 일시정지');
-    mq.querySelectorAll<HTMLElement>('.marquee-track').forEach((t) => (t.style.animationPlayState = paused ? 'paused' : ''));
-  });
+  // ----- 교육 현장: 갤러리 최신 8건 -----
+  (async () => {
+    const box = document.getElementById('field-grid')!;
+    const { data } = await sb.from('gallery').select('id,title,taken_on,image_path,images,legacy_idx').eq('published', true)
+      .order('taken_on', { ascending: false, nullsFirst: false }).order('legacy_idx', { ascending: false }).limit(8);
+    box.removeAttribute('aria-busy');
+    const gl = (import.meta.env.BASE_URL as string).replace(/\/$/, '') + '/community/gallery/';
+    box.innerHTML = (data ?? []).map((g) => `<li><a href="${gl}?idx=${g.legacy_idx ?? g.id}" class="field-card">
+      <img src="${esc(mediaUrl((g.images?.[0]) || g.image_path))}" alt="" loading="lazy" decoding="async" />
+      <span class="fc-txt"><strong>${esc(g.title)}</strong><time>${esc((g.taken_on || '').replaceAll('-', '.'))}</time></span></a></li>`).join('');
+  })();
 </script>

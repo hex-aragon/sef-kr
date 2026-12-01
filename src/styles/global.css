@@ -675,3 +675,50 @@ img.img-missing { display: block; width: 100%; min-height: 160px; background: re
 
 .gov-badges .gb-emblem { width: 28px; height: 28px; object-fit: contain; flex: none; }
 [data-db-page="organization"] .prose { max-width: none; } [data-db-page="organization"] .prose img { margin-inline: auto; }
+
+/* =========================================================
+   공식기관 브랜딩: 공식 로고 · 실사 배너 · 원본 아이콘
+   ========================================================= */
+.brand-logo { height: 42px; width: auto; display: block; }
+.site-header.is-scrolled .brand-logo { height: 36px; }
+.drawer-head .brand-logo { height: 34px; }
+.footer-logo { height: 40px; opacity: .9; filter: brightness(1.6); }
+@media (max-width: 640px) { .brand-logo { height: 32px; } }
+
+/* 실사 배너 */
+.hero { min-height: clamp(440px, 62vh, 620px); color: #fff; background: #0c1f17; }
+.hero::after { background: linear-gradient(90deg, rgb(4 22 16 / .78) 0%, rgb(4 22 16 / .45) 48%, rgb(4 22 16 / .1) 100%), linear-gradient(0deg, rgb(4 22 16 / .45), transparent 45%); }
+.hero-slide { background: none !important; }
+.hero-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; scale: 1.06; transition: scale 7s linear; }
+.hero-slide.is-active .hero-photo { scale: 1; }
+.hero h1 { color: #fff; text-shadow: 0 2px 24px rgb(0 0 0 / .25); }
+.hero h1 em { background: none; -webkit-background-clip: initial; background-clip: initial; color: #4ade80; }
+.hero-lead { color: rgb(255 255 255 / .88); }
+.hero-eyebrow { background: rgb(255 255 255 / .12); border-color: rgb(255 255 255 / .25); color: #fff; box-shadow: none; backdrop-filter: blur(6px); }
+.hero-eyebrow .dot { background: #4ade80; }
+.hero .btn-ghost { background: rgb(255 255 255 / .12); color: #fff; border-color: rgb(255 255 255 / .4); backdrop-filter: blur(6px); &:hover { background: rgb(255 255 255 / .22); border-color: #fff; } }
+.hero-ctrl { background: rgb(255 255 255 / .1); border-color: rgb(255 255 255 / .35); color: #fff; &:hover { background: rgb(255 255 255 / .22); border-color: #fff; } }
+.hero-count { color: rgb(255 255 255 / .75); & b { color: #fff; } }
+.hero-progress { background: rgb(255 255 255 / .3); }
+@media (max-width: 640px) { .hero::after { background: linear-gradient(0deg, rgb(4 22 16 / .85) 0%, rgb(4 22 16 / .35) 70%); } }
+
+/* 주요사업 바로가기: 원본 아이콘 */
+.program-dock .pd-icon { background: none !important; width: 56px; height: 56px; }
+.program-dock .pd-icon img { width: 52px; height: 52px; object-fit: contain; transition: filter .3s; }
+.program-dock a:hover .pd-icon img, .program-dock a:focus-visible .pd-icon img { filter: brightness(0) invert(1); }
+@media (max-width: 640px) { .program-dock .pd-icon img { width: 40px; height: 40px; } }
+
+/* 교육 현장 */
+.field-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.field-grid > li.skeleton-row { height: 240px; margin: 0; }
+.field-card { display: block; position: relative; border-radius: var(--radius); overflow: hidden; aspect-ratio: 4 / 3; background: var(--surface-2); }
+.field-card img { width: 100%; height: 100%; object-fit: cover; transition: scale .5s var(--ease); }
+.field-card:hover img { scale: 1.05; }
+.field-card .fc-txt { position: absolute; inset: auto 0 0 0; padding: 32px 14px 12px; color: #fff; background: linear-gradient(transparent, rgb(4 22 16 / .82)); }
+.field-card strong { display: block; font-size: 14.5px; line-height: 1.4; letter-spacing: -.02em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.field-card time { font-size: 12.5px; opacity: .8; }
+@media (max-width: 960px) { .field-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* 사업 페이지: 본문이 바로 시작 */
+.program-layout .db-page-body > img:first-child { width: 100%; max-height: 460px; object-fit: cover; border-radius: var(--radius-lg); margin: 0 0 28px; }
+.partners-ctrl .hero-ctrl { background: #fff; border-color: var(--line); color: var(--brand-900); backdrop-filter: none; &:hover { border-color: var(--brand-700); background: var(--brand-50); } }

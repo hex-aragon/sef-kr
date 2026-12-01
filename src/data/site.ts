@@ -5,7 +5,7 @@
 
 export const org = {
   name: '국민안전교육진흥회',
-  nameEn: 'Safety Education Foundation',
+  nameEn: 'Public Safety Education Association',
   slogan: '안전은 생명! 아는 만큼 안전합니다.',
   address: '부산광역시 동래구 사직로 55-32, 사직실내체육관 202호',
   tel: '051-501-1961',
@@ -28,6 +28,8 @@ export type Program = {
   title: string;
   short: string;
   icon: string;
+  /** 원본 아이콘 (public/brand/icons) */
+  img?: string;
   tone: 'blue' | 'orange' | 'teal' | 'violet';
   summary: string;
   audience: string[];
@@ -41,6 +43,7 @@ export type Program = {
 export const programs: Program[] = [
   {
     slug: 'first-aid',
+    img: 'brand/icons/p2.png',
     title: '구조 및 응급처치교육',
     short: '구조·응급처치',
     icon: 'heartPulse',
@@ -51,6 +54,7 @@ export const programs: Program[] = [
   },
   {
     slug: 'teacher-training',
+    img: 'brand/icons/p1.png',
     title: '교직원 대상 직무연수',
     short: '교직원 직무연수',
     icon: 'school',
@@ -61,6 +65,7 @@ export const programs: Program[] = [
   },
   {
     slug: 'playground',
+    img: 'brand/icons/p3.png',
     title: '어린이놀이시설 안전관리자 교육',
     short: '놀이시설 안전관리',
     icon: 'playground',
@@ -71,6 +76,7 @@ export const programs: Program[] = [
   },
   {
     slug: 'water-safety',
+    img: 'brand/icons/p4.png',
     title: '수상안전 교육',
     short: '수상안전',
     icon: 'waves',
@@ -81,6 +87,7 @@ export const programs: Program[] = [
   },
   {
     slug: 'expert',
+    img: 'brand/icons/p5.png',
     title: '분야별 전문가 양성교육',
     short: '전문가 양성',
     icon: 'award',
@@ -91,6 +98,7 @@ export const programs: Program[] = [
   },
   {
     slug: 'ggoomgil',
+    img: 'brand/icons/p6.png',
     title: '꿈길(교육부)',
     short: '꿈길 진로체험',
     icon: 'compass',
@@ -101,6 +109,7 @@ export const programs: Program[] = [
   },
   {
     slug: 'volunteer',
+    img: 'brand/icons/p7.png',
     title: '자원봉사 1365',
     short: '자원봉사 1365',
     icon: 'handHeart',

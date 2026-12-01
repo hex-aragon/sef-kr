@@ -1,6 +1,5 @@
 ---
 import Icon from './Icon.astro';
-import Logo from './Logo.astro';
 import { org } from '../data/site';
 import { url } from '../lib/url';
 const year = new Date().getFullYear();
@@ -8,7 +7,7 @@ const year = new Date().getFullYear();
 <footer class="site-footer">
   <div class="container footer-top">
     <div class="footer-brand">
-      <a href={url('')} class="brand"><Logo /><span class="brand-text"><strong>{org.name}</strong><small>{org.nameEn}</small></span></a>
+      <a href={url('')} class="brand"><img class="brand-logo footer-logo" src={url('brand/logo-footer.png')} alt={org.name} width="247" height="50" /></a>
       <address class="footer-info" style="font-style:normal">
         <span><Icon name="mapPin" size={16} /><b>주소</b> {org.address}</span>
         <span><Icon name="phone" size={16} /><b>전화</b> <a href={`tel:${org.tel}`}>{org.tel}</a></span>

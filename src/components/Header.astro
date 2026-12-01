@@ -1,6 +1,5 @@
 ---
 import Icon from './Icon.astro';
-import Logo from './Logo.astro';
 import { nav, org } from '../data/site';
 import { url, isActive } from '../lib/url';
 
@@ -12,11 +11,7 @@ const sectionActive = (item: (typeof nav)[number]) =>
 <header class="site-header" id="site-header">
   <div class="container header-inner">
     <a href={url('')} class="brand" aria-label={`${org.name} 홈`}>
-      <Logo />
-      <span class="brand-text">
-        <strong>{org.name}</strong>
-        <small>{org.nameEn}</small>
-      </span>
+      <img class="brand-logo" src={url('brand/logo.png')} alt={org.name} width="247" height="50" />
     </a>
 
     <nav class="gnb" id="gnb" aria-label="주메뉴">
@@ -52,7 +47,7 @@ const sectionActive = (item: (typeof nav)[number]) =>
 
 <dialog class="drawer" id="drawer" aria-label="전체 메뉴">
   <div class="drawer-head">
-    <a href={url('')} class="brand"><Logo /><span class="brand-text"><strong>{org.name}</strong></span></a>
+    <a href={url('')} class="brand"><img class="brand-logo" src={url('brand/logo.png')} alt={org.name} width="247" height="50" /></a>
     <button type="button" class="icon-btn" data-close-drawer aria-label="메뉴 닫기"><Icon name="x" size={22} /></button>
   </div>
   <div class="drawer-body">
