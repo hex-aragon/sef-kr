@@ -5,6 +5,7 @@ import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import SearchPalette from '../components/SearchPalette.astro';
 import LayerPopup from '../components/LayerPopup.astro';
+import ChatBot from '../components/ChatBot.astro';
 import Icon from '../components/Icon.astro';
 import { org } from '../data/site';
 import { url } from '../lib/url';
@@ -70,6 +71,7 @@ const jsonLd = {
     <button type="button" class="to-top" id="to-top" aria-label="맨 위로"><Icon name="arrowUp" size={22} /></button>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
     <SearchPalette />
+    <ChatBot />
     {home && <LayerPopup />}
 
     <script>

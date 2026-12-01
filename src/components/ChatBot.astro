@@ -1,0 +1,209 @@
+---
+/**
+ * 검색형 안내 챗봇 (무료, 서버 비용 없음)
+ * - 사이트 데이터(FAQ·교육과정·소식·소개·사업)를 브라우저에서 검색해 원문으로 답한다.
+ * - 직전 대화 주제를 기억해 이어지는 질문에 답한다.
+ * - 대화 내용은 저장하지 않는다.
+ */
+import Icon from './Icon.astro';
+import { org, programs, nav } from '../data/site';
+import { url } from '../lib/url';
+
+const staticDocs = [
+  ...programs.map((p) => ({ kind: '주요사업', title: p.title, text: `${p.summary} 대상: ${p.audience.join(', ')}`, href: url(`programs/${p.slug}/`) })),
+  ...nav.flatMap((n) => n.children.filter((c) => !c.href.includes('?')).map((c) => ({ kind: n.label, title: c.label, text: `${n.label} > ${c.label}`, href: url(c.href) }))),
+];
+const info = {
+  tel: org.tel, fax: org.fax, email: org.email, kakao: org.kakao, address: org.address,
+  apply: url('apply/'), location: url('about/location/'), faq: url('community/faq/'), news: url('news/'), gallery: url('community/gallery/'),
+};
+---
+<button type="button" class="cb-fab" id="cb-fab" aria-label="안내 챗봇 열기" aria-controls="cb-panel" aria-expanded="false">
+  <Icon name="chat" size={24} /><span>무엇이든 물어보세요</span>
+</button>
+<section class="cb-panel" id="cb-panel" role="dialog" aria-label="국민안전교육진흥회 안내 챗봇" hidden>
+  <header class="cb-head">
+    <div><strong>안내 도우미</strong><small>사이트 정보로 답해 드려요 · 대화는 저장되지 않아요</small></div>
+    <button type="button" class="cb-x" id="cb-close" aria-label="챗봇 닫기"><Icon name="x" size={20} /></button>
+  </header>
+  <div class="cb-log" id="cb-log" aria-live="polite"></div>
+  <div class="cb-chips" id="cb-chips"></div>
+  <form class="cb-form" id="cb-form" autocomplete="off">
+    <label class="sr-only" for="cb-input">질문 입력</label>
+    <input id="cb-input" maxlength="200" placeholder="예) 응급처치 교육 신청은 어떻게 하나요?" />
+    <button type="submit" aria-label="보내기"><Icon name="arrowRight" size={20} /></button>
+  </form>
+  <script type="application/json" id="cb-static" set:html={JSON.stringify({ docs: staticDocs, info })} />
+</section>
+
+<script>
+  import { sb, esc, siteLink } from '../lib/sb';
+  type Doc = { kind: string; title: string; text: string; href: string; grams?: Map<string, number>; tgrams?: Set<string> };
+  const $ = (id: string) => document.getElementById(id)!;
+  const fab = $('cb-fab'), panel = $('cb-panel'), log = $('cb-log'), chips = $('cb-chips');
+  const form = $('cb-form') as HTMLFormElement, input = $('cb-input') as HTMLInputElement;
+  const S = JSON.parse($('cb-static').textContent || '{}');
+  const info = S.info;
+  let docs: Doc[] = [];
+  let df = new Map<string, number>();
+  let loaded: Promise<void> | null = null;
+  let last: { query: string; doc?: Doc } | null = null;
+
+  // ---------- 텍스트 처리: 공백·기호 제거 후 2글자 단위 ----------
+  const norm = (s: string) => s.toLowerCase().replace(/<[^>]+>/g, ' ').replace(/&[a-z#0-9]+;/g, ' ').replace(/[^0-9a-z가-힣]+/g, '');
+  const STOP = /(은|는|이|가|을|를|에|의|도|좀|요|해|나요|하나요|인가요|있나요|알려줘|알려주세요|궁금해|궁금합니다|어떻게|무엇|뭐야|뭔가요|주세요)/g;
+  const grams = (s: string) => { const t = norm(s); const g: string[] = []; for (let i = 0; i < t.length - 1; i++) g.push(t.slice(i, i + 2)); return g; };
+  const plain = (h: string) => h.replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|li|h\d|tr)>/gi, '\n').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim();
+
+  function index() {
+    df = new Map();
+    for (const d of docs) {
+      d.grams = new Map();
+      for (const g of grams(d.title + ' ' + d.text)) d.grams.set(g, (d.grams.get(g) ?? 0) + 1);
+      d.tgrams = new Set(grams(d.title));
+      for (const g of d.grams.keys()) df.set(g, (df.get(g) ?? 0) + 1);
+    }
+  }
+  function search(q: string, n = 3) {
+    const qg = [...new Set(grams(q.replace(STOP, ' ')))];
+    if (!qg.length) return [];
+    const N = docs.length;
+    const scored = docs.map((d) => {
+      let s = 0, hit = 0;
+      for (const g of qg) {
+        const tf = d.grams!.get(g) ?? 0;
+        if (!tf) continue;
+        hit++;
+        const idf = Math.log(1 + N / (df.get(g) ?? 1));
+        s += idf * (1 + Math.log(tf)) * (d.tgrams!.has(g) ? 3 : 1);
+      }
+      const cover = hit / qg.length;
+      return { d, s: s * (0.4 + cover), cover };
+    }).filter((x) => x.cover >= 0.34 && x.s > 1.5).sort((a, b) => b.s - a.s);
+    return scored.slice(0, n);
+  }
+
+  async function load() {
+    const [faq, courses, news, pages] = await Promise.all([
+      sb.from('posts').select('title,body').eq('board', 'faq'),
+      sb.from('courses').select('id,legacy_idx,category,branch,title,period,apply_period,place,capacity,detail,status').neq('status', 'hidden'),
+      sb.from('posts').select('id,legacy_idx,category,title,summary,body,link').eq('board', 'news'),
+      sb.from('pages').select('slug,title,body'),
+    ]);
+    const pageHref: Record<string, string> = { about: 'about/', greeting: 'about/greeting/', organization: 'about/organization/' };
+    docs = [
+      ...(faq.data ?? []).map((f) => ({ kind: '자주찾는질문', title: f.title, text: plain(f.body ?? ''), href: info.faq })),
+      ...(courses.data ?? []).map((c) => ({ kind: `교육과정 · ${c.category}`, title: c.title,
+        text: `${c.status === 'closed' ? '[마감] ' : ''}지사: ${c.branch ?? '-'} / 연수기간: ${c.period ?? '-'} / 접수기간: ${c.apply_period ?? '-'} / 장소: ${c.place ?? '-'} / 정원: ${c.capacity ?? '-'}\n${plain(c.detail ?? '')}`,
+        href: siteLink(`apply/?mode=view&idx=${c.legacy_idx ?? c.id}`) })),
+      ...(news.data ?? []).map((p) => ({ kind: `안전법령 및 소식 · ${p.category ?? ''}`, title: p.title, text: plain(p.summary || p.body || ''),
+        href: p.link || siteLink(`news/?idx=${p.legacy_idx ?? p.id}`) })),
+      ...(pages.data ?? []).filter((p) => p.body).map((p) => ({ kind: '기관 안내', title: p.title, text: plain(p.body ?? ''),
+        href: siteLink(pageHref[p.slug] ?? (p.slug.startsWith('program-') ? `programs/${p.slug.slice(8)}/` : '')) })),
+    ];
+    const have = new Set(docs.map((d) => d.href));
+    docs.push(...(S.docs as Doc[]).filter((d) => !have.has(d.href)));   // 본문이 있는 자료 우선, 메뉴 항목은 보충용
+    index();
+  }
+
+  const FOLLOW = /^(그거|그것|그건|거기|그럼|그러면|그\s|이거|이건|저거|해당|위\s|그\s*교육|그\s*과정)/;
+  // ---------- 화면 ----------
+  const bubble = (html: string, who: 'bot' | 'me') => {
+    const el = document.createElement('div');
+    el.className = `cb-msg cb-${who}`;
+    el.innerHTML = html;
+    log.append(el);
+    log.scrollTop = log.scrollHeight;
+  };
+  const link = (href: string, label = '자세히 보기') => `<a class="cb-link" href="${esc(href)}"${/^https?:/.test(href) && !href.includes(location.host) ? ' target="_blank" rel="noopener"' : ''}>${esc(label)} →</a>`;
+  const clip = (t: string, n: number) => (t.length > n ? t.slice(0, n).replace(/\s+\S*$/, '') + '…' : t);
+  /** 질문과 가장 많이 겹치는 문장(앞뒤 1문장 포함)을 골라 보여준다 */
+  function snippet(t: string, q: string, n = 260) {
+    const qg = new Set(grams(q.replace(STOP, ' ').replace(FOLLOW, ' ')));
+    const parts = t.split(/\n|(?<=[.!?。])\s+/).map((x) => x.trim()).filter((x) => x.length > 1);
+    if (!qg.size || parts.length < 3) return esc(clip(t, n)).replace(/\n/g, '<br>');
+    let best = 0, bi = 0;
+    parts.forEach((x, i) => { const sc = grams(x).filter((g) => qg.has(g)).length; if (sc > best) { best = sc; bi = i; } });
+    if (best === 0) return esc(clip(t, n)).replace(/\n/g, '<br>');
+    const win = parts.slice(Math.max(0, bi - 1), bi + 2).join('\n');
+    return (bi > 1 ? '… ' : '') + esc(clip(win, n)).replace(/\n/g, '<br>');
+  }
+  const setChips = (list: string[]) => { chips.innerHTML = list.map((c) => `<button type="button">${esc(c)}</button>`).join(''); };
+  const contactHtml = () => `<b>대표전화</b> <a href="tel:${info.tel}">${info.tel}</a> · 팩스 ${info.fax}<br><b>이메일</b> <a href="mailto:${info.email}">${info.email}</a><br>${link(info.kakao, '카카오톡 채널 상담')}`;
+
+  // 자주 묻는 의도 (정해진 답)
+  const intents: { re: RegExp; reply: () => string; chips?: string[] }[] = [
+    { re: /^(안녕|하이|hi|hello|반가)/i, reply: () => '안녕하세요! 국민안전교육진흥회 안내 도우미입니다. 교육 과정, 신청 방법, 위치, 연락처 등을 물어보세요.' },
+    { re: /(전화|연락처|번호|문의|상담|팩스|이메일|메일|카톡|카카오)/, reply: () => `문의는 아래로 연락 주세요.<br>${contactHtml()}` },
+    { re: /(주소|위치|어디|오시는|찾아가|지하철|도시철도|버스|주차|약도|지도)/, reply: () => `${/주차/.test(curQ) ? `주차 정보는 사이트에 따로 안내되어 있지 않아요. 방문 전 <a href="tel:${info.tel}">${info.tel}</a>로 문의해 주세요.<br><br>` : ''}<b>주소</b> ${esc(info.address)}<br><b>도시철도</b> 3호선 종합운동장역 9번 출구 또는 사직역 1번 출구<br><b>버스</b> 10-1, 12, 19, 44, 50, 57, 80-1, 111-2, 131, 189-1, 1002번<br>${link(info.location, '오시는길·지도 보기')}` },
+    { re: /(진행|모집|열리|현재|지금|요즘|일정|과정\s*목록|어떤\s*교육|교육\s*종류|무슨\s*교육)/, reply: () => {
+        const open = docs.filter((d) => d.kind.startsWith('교육과정') && !d.text.startsWith('[마감]')).slice(0, 6);
+        return open.length ? `현재 안내 중인 교육과정입니다.<ul>${open.map((d) => `<li><a href="${esc(d.href)}">${esc(d.title)}</a></li>`).join('')}</ul>${link(info.apply, '교육신청 페이지')}` : `교육과정은 ${link(info.apply, '교육신청 페이지')}에서 확인하실 수 있어요.`; } },
+  ];
+  const APPLY = /(신청|접수|등록|지원\s*방법)/;
+
+  let curQ = '';
+  async function answer(q: string) {
+    curQ = q;
+    bubble(esc(q), 'me');
+    await (loaded ??= load());
+    const followUp = !!last && FOLLOW.test(q.trim());
+    // 1) 정해진 답 (단, 이어지는 질문이고 특정 주제가 있으면 주제 우선)
+    const it = intents.find((x) => x.re.test(q));
+    if (it && !(followUp && last?.doc && !/(전화|연락처|주소|위치)/.test(q))) {
+      bubble(it.reply(), 'bot');
+      last = { query: q, doc: last?.doc };
+      setChips(['교육 신청 방법', '진행 중인 교육과정', '오시는 길']);
+      return;
+    }
+    // 2) 검색 (이어지는 질문이면 직전 질문을 함께 사용)
+    const query = followUp ? `${last!.query} ${q}` : q;
+    let hits = search(query);
+    if (followUp && last?.doc && (!hits.length || hits[0].d !== last.doc) && hits.every((h) => h.d !== last!.doc)) hits = [{ d: last.doc, s: 1, cover: 1 }, ...hits].slice(0, 3);
+    if (APPLY.test(q) && !hits.length) {
+      bubble(`교육 신청은 ${link(info.apply, '교육신청 페이지')}에서 과정을 확인한 뒤 신청서를 작성하시면 돼요. 담당자가 확인 후 연락드립니다.<br>${contactHtml()}`, 'bot');
+      last = { query: q }; setChips(['진행 중인 교육과정', '전화번호 알려줘']); return;
+    }
+    if (!hits.length) {
+      bubble(`죄송해요, 사이트 안에서 정확한 답을 찾지 못했어요. 담당자에게 문의해 주세요.<br>${contactHtml()}`, 'bot');
+      setChips(['진행 중인 교육과정', '교육 신청 방법', '오시는 길']);
+      return;
+    }
+    const top = hits[0].d;
+    let html = `<span class="cb-kind">${esc(top.kind)}</span><b>${esc(top.title)}</b><br>${snippet(top.text, q)}`;
+    if (APPLY.test(q)) html += top.kind.startsWith('교육과정')
+      ? `<br><br><b>신청 방법</b> 상세 안내의 신청 방법을 따르거나 ${link(info.apply + '#apply-form', '신청서 작성')}으로 신청하실 수 있어요.`
+      : `<br><br><b>신청 방법</b> ${link(info.apply, '교육신청 페이지')}에서 과정을 고르고 신청서를 남기시면 담당자가 연락드려요. 전화 <a href="tel:${info.tel}">${info.tel}</a>`;
+    html += `<br>${link(top.href)}`;
+    if (hits.length > 1) html += `<div class="cb-rel"><small>관련 정보</small>${hits.slice(1).map((h) => `<a href="${esc(h.d.href)}">${esc(h.d.title)}</a>`).join('')}</div>`;
+    bubble(html, 'bot');
+    last = { query, doc: top };
+    setChips(top.kind.startsWith('교육과정') ? ['신청은 어떻게 해요?', '교육 장소는?', '다른 교육과정'] : ['교육 신청 방법', '전화번호 알려줘', '오시는 길']);
+  }
+
+  function open() {
+    panel.hidden = false; fab.setAttribute('aria-expanded', 'true'); fab.classList.add('is-open');
+    if (!log.children.length) {
+      bubble('안녕하세요! 국민안전교육진흥회 안내 도우미예요.<br>교육 과정, 신청 방법, 위치, 연락처 등을 물어보세요.', 'bot');
+      setChips(['진행 중인 교육과정', '교육 신청 방법', '오시는 길', '전화번호 알려줘']);
+      loaded ??= load();
+    }
+    input.focus();
+  }
+  function close() { panel.hidden = true; fab.setAttribute('aria-expanded', 'false'); fab.classList.remove('is-open'); fab.focus(); }
+  fab.addEventListener('click', () => (panel.hidden ? open() : close()));
+  $('cb-close').addEventListener('click', close);
+  panel.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+  chips.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest('button'); if (!b) return;
+    const t = b.textContent!;
+    answer(t === '다른 교육과정' ? '진행 중인 교육과정' : t === '교육 신청 방법' ? '교육 신청은 어떻게 하나요' : t);
+  });
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const q = input.value.trim().slice(0, 200);
+    if (!q) return;
+    input.value = '';
+    answer(q);
+  });
+</script>
