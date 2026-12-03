@@ -1,6 +1,8 @@
 /* 관리자 화면 (SPA). 데이터 접근 권한은 DB RLS 가 최종 판단한다. */
 import { sb, esc, clean, mediaUrl, fmtDate } from '../lib/sb';
-import { applyCategories } from '../data/site';
+import { applyCategories, galleryCategories } from '../data/site';
+import { paginate, pagerHtml, bindPager } from '../lib/pager';
+import { normalizeOrg, orgChartHtml, type OrgData } from '../lib/orgchart-html';
 
 type Row = Record<string, any>;
 const $ = <T extends HTMLElement = HTMLElement>(s: string, el: ParentNode = document) => el.querySelector<T>(s)!;
@@ -53,6 +55,24 @@ function pickFiles(accept: string, multiple = false): Promise<File[]> {
     i.onchange = () => res([...(i.files ?? [])]); i.click();
   });
 }
+/** 끌어다 놓기 + 클릭(또는 Enter) 선택 영역 */
+function makeDropzone(zone: HTMLElement, accept: string, multiple: boolean, onFiles: (f: File[]) => void) {
+  zone.tabIndex = 0; zone.setAttribute('role', 'button');
+  const exts = accept.split(',').map((a) => a.trim().toLowerCase());
+  const ok = (f: File) => exts.some((a) => (a === 'image/*' ? f.type.startsWith('image/') : f.name.toLowerCase().endsWith(a)));
+  zone.onclick = async () => { const fs = await pickFiles(accept, multiple); if (fs.length) onFiles(fs); };
+  zone.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); zone.click(); } };
+  zone.ondragover = (e) => { e.preventDefault(); zone.classList.add('over'); };
+  zone.ondragleave = () => zone.classList.remove('over');
+  zone.ondrop = (e) => {
+    e.preventDefault(); zone.classList.remove('over');
+    const all = [...(e.dataTransfer?.files ?? [])], fs = all.filter(ok);
+    if (all.length > fs.length) toast(`올릴 수 없는 형식 ${all.length - fs.length}개는 제외했습니다`, true);
+    if (fs.length) onFiles(multiple ? fs : fs.slice(0, 1));
+  };
+}
+/** 목록 아래 페이지 번호 연결 */
+const PER_ADMIN = 20;
 
 // ---------------------------------------------------------------- rich text editor
 function richEditor(host: HTMLElement, html: string, folder: string) {
@@ -98,12 +118,20 @@ function richEditor(host: HTMLElement, html: string, folder: string) {
 }
 
 // ---------------------------------------------------------------- generic CRUD
-type Field = { key: string; label: string; type: 'text' | 'textarea' | 'rich' | 'date' | 'datetime' | 'select' | 'bool' | 'number' | 'image' | 'files' | 'url'; options?: string[]; required?: boolean; hint?: string; half?: boolean };
+type Field = { key: string; label: string; type: 'text' | 'textarea' | 'rich' | 'date' | 'datetime' | 'select' | 'bool' | 'number' | 'image' | 'images' | 'files' | 'url'; options?: string[]; required?: boolean; hint?: string; half?: boolean };
 type Entity = {
   title: string; table: string; folder: string; where?: Row; defaults?: Row;
   order: [string, boolean][]; search: string[];
   columns: { label: string; render: (r: Row) => string; cls?: string }[];
   fields: Field[];
+  /** 저장 직전 값 보정. 문자열을 돌려주면 그 메시지로 저장 중단 */
+  beforeSave?: (p: Row) => string | void;
+  /** 삭제 후 정리 (예: 사진 파일 삭제) */
+  afterDelete?: (r: Row) => Promise<void>;
+};
+const removeMedia = async (paths: string[]) => {
+  const own = paths.filter((p) => /^(gallery|news|mou|courses|popups|partners|faq|pages)\//.test(p));
+  if (own.length) await sb.storage.from('media').remove(own);
 };
 
 const ENTITIES: Record<string, Entity> = {
@@ -117,6 +145,7 @@ const ENTITIES: Record<string, Entity> = {
       { label: '접수기간', render: (r) => esc(r.apply_period) },
       { label: '상태', render: (r) => r.status === 'open' ? '<span class="chip green">모집중</span>' : r.status === 'closed' ? '<span class="chip gray">마감</span>' : '<span class="chip red">숨김</span>' },
       { label: '조회', render: (r) => String(r.views ?? 0), cls: 'num' },
+      { label: '좋아요', render: (r) => String(r.likes ?? 0), cls: 'num' },
     ],
     fields: [
       { key: 'category', label: '교육 분류', type: 'select', options: applyCategories, required: true, half: true },
@@ -141,6 +170,7 @@ const ENTITIES: Record<string, Entity> = {
       { label: '게시일', render: (r) => fmtDate(r.published_at) },
       { label: '공개', render: (r) => r.published ? (new Date(r.published_at) > new Date() ? '<span class="chip orange">예약</span>' : '<span class="chip green">공개</span>') : '<span class="chip gray">비공개</span>' },
       { label: '조회', render: (r) => String(r.views ?? 0), cls: 'num' },
+      { label: '좋아요', render: (r) => String(r.likes ?? 0), cls: 'num' },
     ],
     fields: [
       { key: 'category', label: '분류', type: 'select', options: ['소식', '법령'], half: true },
@@ -205,6 +235,31 @@ const ENTITIES: Record<string, Entity> = {
       { key: 'published', label: '공개', type: 'bool' },
     ],
   },
+  gallery: {
+    title: '갤러리', table: 'gallery', folder: 'gallery', order: [['sort', false], ['taken_on', false], ['id', false]], search: ['title', 'category', 'body'],
+    defaults: { published: true, sort: 0, category: galleryCategories[0], images: [] },
+    columns: [
+      { label: '대표 사진', render: (r) => `<img class="thumb" src="${esc(mediaUrl((r.images?.[0]) ?? r.image_path))}" alt="" loading="lazy" />` },
+      { label: '분류', render: (r) => `<span class="chip">${esc(r.category)}</span>` },
+      { label: '제목', render: (r) => `<b>${esc(r.title)}</b>` },
+      { label: '사진', render: (r) => `${(r.images?.length || 1)}장`, cls: 'num' },
+      { label: '촬영일', render: (r) => fmtDate(r.taken_on) },
+      { label: '조회', render: (r) => String(r.views ?? 0), cls: 'num' },
+      { label: '좋아요', render: (r) => String(r.likes ?? 0), cls: 'num' },
+      { label: '공개', render: (r) => r.published ? '<span class="chip green">공개</span>' : '<span class="chip gray">비공개</span>' },
+    ],
+    fields: [
+      { key: 'category', label: '분류', type: 'select', options: galleryCategories, half: true },
+      { key: 'taken_on', label: '촬영일', type: 'date', half: true },
+      { key: 'title', label: '제목', type: 'text', required: true },
+      { key: 'images', label: '사진', type: 'images', required: true, hint: '첫 번째 사진이 목록에 보이는 대표 사진입니다. ← → 로 순서를 바꾸거나 [대표로]를 누르세요.' },
+      { key: 'body', label: '본문', type: 'rich' },
+      { key: 'sort', label: '정렬 순서', type: 'number', hint: '클수록 위에 표시 (보통 0)', half: true },
+      { key: 'published', label: '공개', type: 'bool', half: true },
+    ],
+    beforeSave: (p) => { if (!p.images?.length) return '사진을 1장 이상 올려 주세요'; p.image_path = p.images[0]; },
+    afterDelete: (r) => removeMedia([...(r.images ?? []), r.image_path].filter(Boolean)),
+  },
   popups: {
     title: '알림·배너', table: 'popups', folder: 'popups', order: [['sort', false], ['id', false]], search: ['title'],
     defaults: { enabled: true, layer: true, sort: 0 },
@@ -244,16 +299,21 @@ async function listView(key: string) {
   if (stale(g)) return;
   if (error) return fail(error);
   const rows = data as Row[];
+  let page = 1;
+  view.insertAdjacentHTML('beforeend', '<nav class="a-pager" id="pager" aria-label="페이지"></nav>');
   const draw = () => {
     const s = ($<HTMLInputElement>('#q').value || '').trim().toLowerCase();
     const list = rows.filter((r) => !s || E.search.some((k) => String(r[k] ?? '').toLowerCase().includes(s)));
-    $('#cnt').textContent = `${list.length}건`;
+    const pg = paginate(list, page, PER_ADMIN); page = pg.page;
+    $('#cnt').textContent = `${list.length}건${pg.pages > 1 ? ` · ${pg.page}/${pg.pages}쪽` : ''}`;
+    $('#pager').innerHTML = pagerHtml(pg.page, pg.pages);
     $('#rows').innerHTML = list.length
-      ? list.map((r) => `<tr data-id="${r.id}">${E.columns.map((c) => `<td class="${c.cls ?? ''}">${c.render(r)}</td>`).join('')}</tr>`).join('')
+      ? pg.items.map((r) => `<tr data-id="${r.id}">${E.columns.map((c) => `<td class="${c.cls ?? ''}">${c.render(r)}</td>`).join('')}</tr>`).join('')
       : `<tr><td class="empty-row" colspan="${E.columns.length}">등록된 항목이 없습니다.</td></tr>`;
   };
   draw();
-  $('#q').addEventListener('input', draw);
+  $('#q').addEventListener('input', () => { page = 1; draw(); });
+  bindPager($('#pager'), (p) => { page = p; draw(); }, view);
   $('#rows').addEventListener('click', (e) => { const tr = (e.target as HTMLElement).closest<HTMLElement>('tr[data-id]'); if (tr) location.hash = `#/${key}/${tr.dataset.id}`; });
 }
 
@@ -269,6 +329,7 @@ async function editView(key: string, id: string) {
   }
   setTitle(`${E.title} ${id === 'new' ? '등록' : '수정'}`, `<a class="btn" href="#/${key}">← 목록</a>`);
   const getters: Record<string, () => any> = {};
+  const removed: string[] = [];   // 편집 중 뺀 사진 (저장 후 파일 정리)
   view.innerHTML = `<form class="form card" id="edit-form" novalidate></form>`;
   const form = $('#edit-form');
   let rowWrap: HTMLElement | null = null;
@@ -289,30 +350,62 @@ async function editView(key: string, id: string) {
     if (f.type === 'rich') { el.innerHTML = `<span class="lbl">${f.label}</span><div></div>${hint}`; getters[f.key] = richEditor($('div', el), v ?? '', E.folder); }
     if (f.type === 'image') {
       let path: string | null = v ?? null;
-      el.innerHTML = `<span class="lbl">${f.label}</span><div class="img-field"><img alt="" ${path ? `src="${esc(mediaUrl(path))}"` : 'hidden'} /><button type="button" class="btn sm" data-up>이미지 선택</button><button type="button" class="btn sm danger" data-rm ${path ? '' : 'hidden'}>삭제</button></div>${hint}`;
+      el.innerHTML = `<span class="lbl">${f.label}</span><div class="img-field"><img alt="" ${path ? `src="${esc(mediaUrl(path))}"` : 'hidden'} /><div class="dropzone sm" data-up>이미지를 끌어다 놓거나 <b>클릭해서 선택</b></div><button type="button" class="btn sm danger" data-rm ${path ? '' : 'hidden'}>삭제</button></div>${hint}`;
       const img = $<HTMLImageElement>('img', el);
-      $('[data-up]', el).onclick = async () => {
-        const [file] = await pickFiles('image/*'); if (!file) return;
+      makeDropzone($('[data-up]', el), 'image/*', false, async ([file]) => {
         try { toast('업로드 중…'); const r = await upload(file, E.folder); path = r.path; img.src = mediaUrl(path); img.hidden = false; $('[data-rm]', el).hidden = false; toast('업로드 완료'); } catch (er) { fail(er); }
-      };
+      });
       $('[data-rm]', el).onclick = () => { path = null; img.hidden = true; $('[data-rm]', el).hidden = true; };
       getters[f.key] = () => path;
     }
+    if (f.type === 'images') {
+      const imgs: string[] = Array.isArray(v) && v.length ? [...v] : row.image_path ? [row.image_path] : [];
+      el.innerHTML = `<span class="lbl">${f.label}${req}</span>
+        <div class="dropzone" data-dz>사진을 여기로 끌어다 놓거나 <b>클릭해서 선택</b>하세요<br/><small>여러 장을 한 번에 올릴 수 있습니다 · 자동으로 웹용 크기로 줄이고 위치정보(EXIF)를 지웁니다</small></div>
+        <div class="thumbs" data-thumbs></div>${hint}`;
+      const box = $('[data-thumbs]', el);
+      const draw = () => {
+        box.innerHTML = imgs.length ? imgs.map((p, i) => `<figure class="thumb-item" data-i="${i}"><img src="${esc(mediaUrl(p))}" alt="${i + 1}번째 사진" loading="lazy" />
+          ${i === 0 ? '<span class="cover">대표</span>' : ''}<span class="no">${i + 1}</span>
+          <div class="thumb-acts"><button type="button" class="btn sm" data-mv="-1" ${i === 0 ? 'disabled' : ''} aria-label="앞으로">←</button>
+          ${i ? '<button type="button" class="btn sm" data-cover>대표로</button>' : ''}
+          <button type="button" class="btn sm" data-mv="1" ${i === imgs.length - 1 ? 'disabled' : ''} aria-label="뒤로">→</button>
+          <button type="button" class="btn sm danger" data-x aria-label="사진 삭제">✕</button></div></figure>`).join('')
+          : '<p class="muted" style="margin:0">아직 올린 사진이 없습니다.</p>';
+      };
+      draw();
+      makeDropzone($('[data-dz]', el), 'image/*', true, async (files) => {
+        let n = 0;
+        for (const file of files) {
+          try { toast(`사진 올리는 중 (${n + 1}/${files.length})`); const r = await upload(file, E.folder); imgs.push(r.path); n++; draw(); } catch (er) { fail(er); }
+        }
+        toast(`${n}장 추가했습니다 · 저장을 눌러야 반영됩니다`);
+      });
+      box.addEventListener('click', (e) => {
+        const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button'); const fig = b?.closest<HTMLElement>('[data-i]');
+        if (!b || !fig) return;
+        const i = Number(fig.dataset.i);
+        if (b.dataset.mv) { const j = i + Number(b.dataset.mv); [imgs[i], imgs[j]] = [imgs[j], imgs[i]]; }
+        else if ('cover' in b.dataset) imgs.unshift(imgs.splice(i, 1)[0]);
+        else if ('x' in b.dataset) { if (!confirmBox('이 사진을 빼시겠습니까?')) return; removed.push(imgs.splice(i, 1)[0]); }
+        draw();
+      });
+      getters[f.key] = () => [...imgs];
+    }
     if (f.type === 'files') {
       let files: { name: string; path: string; size?: number }[] = Array.isArray(v) ? [...v] : [];
-      el.innerHTML = `<span class="lbl">${f.label}</span><div class="files-list"></div><div><button type="button" class="btn sm" data-up>+ 파일 추가</button></div><span class="hint">PDF, 한글(HWP), 워드, 엑셀, 이미지 · 파일당 20MB 이하</span>`;
+      el.innerHTML = `<span class="lbl">${f.label}</span><div class="files-list"></div><div class="dropzone sm" data-up>첨부할 파일을 여기로 끌어다 놓거나 <b>클릭해서 선택</b> (여러 개 가능)</div><span class="hint">PDF, 한글(HWP), 워드, 엑셀, 이미지 · 파일당 20MB 이하</span>`;
       const drawFiles = () => {
         $('.files-list', el).innerHTML = files.map((a, i) => `<div><span>📎 ${esc(a.name)}</span><a class="btn sm" href="${esc(mediaUrl(a.path))}" target="_blank" rel="noopener">보기</a><button type="button" class="btn sm danger" data-i="${i}">삭제</button></div>`).join('');
       };
       drawFiles();
       el.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-i]'); if (b) { files.splice(Number(b.dataset.i), 1); drawFiles(); } });
-      $('[data-up]', el).onclick = async () => {
-        const picked = await pickFiles('.pdf,.hwp,.hwpx,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,.zip', true);
+      makeDropzone($('[data-up]', el), '.pdf,.hwp,.hwpx,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png,.zip', true, async (picked) => {
         for (const file of picked) {
           try { toast(`업로드 중: ${file.name}`); const r = await upload(file, `${E.folder}/files`, false); files.push({ name: file.name, path: r.path, size: r.size }); drawFiles(); } catch (er) { fail(er); }
         }
-        if (picked.length) toast('첨부 완료');
-      };
+        if (picked.length) toast('첨부 완료 · 저장을 눌러야 반영됩니다');
+      });
       getters[f.key] = () => files;
     }
     if (f.half) {
@@ -329,12 +422,14 @@ async function editView(key: string, id: string) {
     e.preventDefault();
     const payload: Row = { ...(E.where ?? {}) };
     for (const f of E.fields) payload[f.key] = getters[f.key]();
-    for (const f of E.fields) if (f.required && !payload[f.key]) { toast(`${f.label}을(를) 입력해 주세요`, true); return; }
+    for (const f of E.fields) if (f.required && (!payload[f.key] || (Array.isArray(payload[f.key]) && !payload[f.key].length))) { toast(`${f.label}을(를) 입력해 주세요`, true); return; }
+    const stop = E.beforeSave?.(payload); if (stop) { toast(stop, true); return; }
     if (payload.published_at === null && 'published_at' in payload) delete payload.published_at;
     const btn = $<HTMLButtonElement>('button[type=submit]', form); btn.disabled = true;
     const res = id === 'new' ? await sb.from(E.table).insert(payload).select('id').single() : await sb.from(E.table).update(payload).eq('id', id).select('id').single();
     btn.disabled = false;
     if (res.error) return fail(res.error);
+    if (removed.length) await removeMedia(removed.filter((p) => !(payload.images ?? []).includes(p)));
     toast('저장했습니다');
     location.hash = `#/${key}`;
   });
@@ -342,60 +437,9 @@ async function editView(key: string, id: string) {
     if (!confirmBox('삭제하시겠습니까? 되돌릴 수 없습니다.')) return;
     const { error } = await sb.from(E.table).delete().eq('id', id);
     if (error) return fail(error);
+    await E.afterDelete?.(row).catch(() => {});
     toast('삭제했습니다'); location.hash = `#/${key}`;
   });
-}
-
-// ---------------------------------------------------------------- gallery (다중 업로드)
-async function galleryView() {
-  setTitle('갤러리', '');
-  view.innerHTML = `<div class="card" style="margin-bottom:14px"><div class="row2"><label class="field"><span class="lbl">사진 제목</span><input class="input" id="g-title" placeholder="예: 교직원 응급처치 교육" /></label><label class="field"><span class="lbl">촬영일</span><input class="input" id="g-date" type="date" /></label></div>
-    <div class="dropzone" id="drop" style="margin-top:12px">사진을 여기로 끌어다 놓거나 <b>클릭해서 선택</b>하세요<br/><small>여러 장 가능 · 자동으로 웹용 크기로 줄이고 위치정보(EXIF)를 지웁니다</small></div></div>
-    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>사진</th><th>제목</th><th>촬영일</th><th>순서</th><th>공개</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>`;
-  const g = routeGen;
-  const load = async () => {
-    const { data, error } = await sb.from('gallery').select('*').order('sort', { ascending: false }).order('taken_on', { ascending: false, nullsFirst: false });
-    if (stale(g)) return;
-    if (error) return fail(error);
-    $('#rows').innerHTML = data!.length ? data!.map((g) => `<tr data-id="${g.id}" style="cursor:default"><td><img class="thumb" src="${esc(mediaUrl(g.image_path))}" alt="" loading="lazy" /></td>
-      <td><input class="input" data-k="title" value="${esc(g.title)}" /></td><td><input class="input" type="date" data-k="taken_on" value="${esc(g.taken_on ?? '')}" /></td>
-      <td style="width:90px"><input class="input" type="number" data-k="sort" value="${g.sort}" /></td><td><input type="checkbox" data-k="published" ${g.published ? 'checked' : ''} /></td>
-      <td><button class="btn sm danger" data-del="${g.id}" data-path="${esc(g.image_path)}">삭제</button></td></tr>`).join('')
-      : '<tr><td class="empty-row" colspan="6">등록된 사진이 없습니다.</td></tr>';
-  };
-  const add = async (files: File[]) => {
-    const title = $<HTMLInputElement>('#g-title').value.trim();
-    const taken = $<HTMLInputElement>('#g-date').value || null;
-    let n = 0;
-    for (const f of files.filter((x) => x.type.startsWith('image/'))) {
-      try {
-        toast(`업로드 중 (${++n}/${files.length})`);
-        const r = await upload(f, 'gallery');
-        const { error } = await sb.from('gallery').insert({ title: title || f.name.replace(/\.[^.]+$/, ''), taken_on: taken, image_path: r.path, width: r.w || null, height: r.h || null });
-        if (error) throw error;
-      } catch (er) { fail(er); }
-    }
-    toast(`${n}장 등록했습니다`); load();
-  };
-  const drop = $('#drop');
-  drop.onclick = async () => add(await pickFiles('image/*', true));
-  drop.ondragover = (e) => { e.preventDefault(); drop.classList.add('over'); };
-  drop.ondragleave = () => drop.classList.remove('over');
-  drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove('over'); add([...(e.dataTransfer?.files ?? [])]); };
-  $('#rows').addEventListener('change', async (e) => {
-    const inp = e.target as HTMLInputElement; const tr = inp.closest<HTMLElement>('tr')!;
-    const val = inp.type === 'checkbox' ? inp.checked : inp.type === 'number' ? Number(inp.value) : inp.value || null;
-    const { error } = await sb.from('gallery').update({ [inp.dataset.k!]: val }).eq('id', tr.dataset.id!);
-    error ? fail(error) : toast('저장했습니다');
-  });
-  $('#rows').addEventListener('click', async (e) => {
-    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-del]'); if (!b || !confirmBox('이 사진을 삭제할까요?')) return;
-    const { error } = await sb.from('gallery').delete().eq('id', b.dataset.del!);
-    if (error) return fail(error);
-    await sb.storage.from('media').remove([b.dataset.path!]);
-    toast('삭제했습니다'); load();
-  });
-  load();
 }
 
 // ---------------------------------------------------------------- pages (인사말·조직도·연혁)
@@ -408,12 +452,53 @@ async function pagesView() {
   const by = Object.fromEntries((data ?? []).map((p) => [p.slug, p]));
   view.innerHTML = `<div class="form">
     <div class="card"><h2 style="margin:0 0 12px;font-size:16px">회장인사말</h2><div id="ed-greeting"></div><div class="form-actions"><button class="btn primary" data-save="greeting">저장</button></div></div>
-    <div class="card"><h2 style="margin:0 0 12px;font-size:16px">조직도</h2><p class="muted" style="margin:0 0 8px">조직도 이미지를 🖼 버튼으로 넣거나 표로 작성하세요.</p><div id="ed-organization"></div><div class="form-actions"><button class="btn primary" data-save="organization">저장</button></div></div>
+    <div class="card"><h2 style="margin:0 0 4px;font-size:16px">조직도</h2><p class="muted" style="margin:0 0 14px">칸을 채우면 홈페이지 조직도가 자동으로 그려집니다. 저장하면 조직도 페이지에 바로 반영됩니다.</p>
+      <div class="org-ed">
+        <label class="field"><span class="lbl">상위 직책 <small class="muted">(위에서부터 한 줄에 하나 · 예: 회장, 부회장)</small></span><textarea class="input" id="o-line" rows="3"></textarea></label>
+        <div class="row2"><label class="field"><span class="lbl">이사회 칸 이름</span><input class="input" id="o-board" placeholder="이사회" /></label>
+        <label class="field"><span class="lbl">옆 조직 <small class="muted">(한 줄에 하나 · '감사'가 들어가면 감사 색으로 표시)</small></span><textarea class="input" id="o-side" rows="3"></textarea></label></div>
+        <label class="field"><span class="lbl">사무국 칸 이름</span><input class="input" id="o-office" placeholder="사무국" /></label>
+        <div class="field"><span class="lbl">부서와 담당 업무</span><div id="o-teams" class="org-teams"></div><div><button type="button" class="btn sm" id="o-add">+ 부서 추가</button></div></div>
+        <div class="field"><span class="lbl">미리보기</span><figure class="orgc org-preview" id="o-prev"></figure></div>
+      </div><div class="form-actions"><button class="btn primary" data-save="organization">저장</button></div></div>
     <div class="card"><h2 style="margin:0 0 12px;font-size:16px">연혁</h2><div id="history" style="display:grid;gap:12px"></div><div class="form-actions"><button class="btn primary" data-save="history">저장</button></div></div></div>`;
   const get: Record<string, () => string> = {
     greeting: richEditor($('#ed-greeting'), by.greeting?.body ?? '', 'pages'),
-    organization: richEditor($('#ed-organization'), by.organization?.body ?? '', 'pages'),
   };
+  const org = normalizeOrg(by.organization?.data);
+  const lines = (t: string) => t.split('\n').map((x) => x.trim()).filter(Boolean);
+  $<HTMLTextAreaElement>('#o-line').value = org.line.join('\n');
+  $<HTMLInputElement>('#o-board').value = org.board;
+  $<HTMLTextAreaElement>('#o-side').value = org.side.map((x) => x.name).join('\n');
+  $<HTMLInputElement>('#o-office').value = org.office;
+  const teams = org.teams.map((t) => ({ ...t }));
+  const readOrg = (): OrgData => ({
+    line: lines($<HTMLTextAreaElement>('#o-line').value), board: $<HTMLInputElement>('#o-board').value.trim(),
+    side: lines($<HTMLTextAreaElement>('#o-side').value).map((name) => ({ name, audit: name.includes('감사') })),
+    office: $<HTMLInputElement>('#o-office').value.trim(), teams: teams.filter((t) => t.name.trim()).map((t) => ({ name: t.name.trim(), duties: t.duties })),
+  });
+  const preview = () => { $('#o-prev').innerHTML = orgChartHtml(readOrg()); };
+  const drawTeams = () => {
+    $('#o-teams').innerHTML = teams.map((t, i) => `<div class="org-team" data-t="${i}"><input class="input" data-k="name" value="${esc(t.name)}" placeholder="부서 이름" aria-label="${i + 1}번째 부서 이름" />
+      <textarea class="input" data-k="duties" rows="3" placeholder="담당 업무 (한 줄에 하나)" aria-label="${i + 1}번째 부서 담당 업무">${esc(t.duties.join('\n'))}</textarea>
+      <div class="org-team-acts"><button type="button" class="btn sm" data-mv="-1" ${i ? '' : 'disabled'} aria-label="위로">↑</button><button type="button" class="btn sm" data-mv="1" ${i < teams.length - 1 ? '' : 'disabled'} aria-label="아래로">↓</button><button type="button" class="btn sm danger" data-del aria-label="부서 삭제">삭제</button></div></div>`).join('');
+    preview();
+  };
+  drawTeams();
+  $('#o-teams').addEventListener('input', (e) => {
+    const t = e.target as HTMLInputElement; const tm = teams[Number(t.closest<HTMLElement>('[data-t]')!.dataset.t)];
+    if (t.dataset.k === 'name') tm.name = t.value; else tm.duties = lines(t.value);
+    preview();
+  });
+  $('#o-teams').addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button'); if (!b) return;
+    const i = Number(b.closest<HTMLElement>('[data-t]')!.dataset.t);
+    if (b.dataset.mv) { const j = i + Number(b.dataset.mv); [teams[i], teams[j]] = [teams[j], teams[i]]; }
+    else if ('del' in b.dataset) { if (!confirmBox(`'${teams[i].name || '이름 없는'}' 부서를 지울까요?`)) return; teams.splice(i, 1); }
+    drawTeams();
+  });
+  $('#o-add').onclick = () => { teams.push({ name: '', duties: [] }); drawTeams(); $<HTMLInputElement>(`[data-t="${teams.length - 1}"] [data-k=name]`).focus(); };
+  ['#o-line', '#o-board', '#o-side', '#o-office'].forEach((s) => $(s).addEventListener('input', preview));
   const periods: { key: string; label: string; items: { year: string; events: string[] }[] }[] = by.history?.data?.periods ?? [];
   const drawHistory = () => {
     $('#history').innerHTML = periods.map((p, pi) => `<div class="history-period"><b>${esc(p.label)}</b>
@@ -435,7 +520,13 @@ async function pagesView() {
   view.addEventListener('click', async (e) => {
     const b = (e.target as HTMLElement).closest<HTMLElement>('[data-save]'); if (!b) return;
     const slug = b.dataset.save!;
-    const payload = slug === 'history' ? { data: { periods } } : { body: get[slug]() };
+    let payload: Row;
+    if (slug === 'history') payload = { data: { periods } };
+    else if (slug === 'organization') {
+      const o = readOrg();
+      if (!o.line.length && !o.teams.length) { toast('상위 직책이나 부서를 하나 이상 입력해 주세요', true); return; }
+      payload = { data: o };
+    } else payload = { body: get[slug]() };
     const { error } = await sb.from('pages').update(payload).eq('slug', slug);
     error ? fail(error) : toast('저장했습니다');
   });
@@ -449,7 +540,8 @@ async function applicationsView() {
     <select class="input" id="ct" style="width:auto"><option value="">전체 분류</option>${applyCategories.map((c) => `<option>${esc(c)}</option>`).join('')}</select>
     <input class="input search" type="search" id="q" placeholder="이름·소속·연락처 검색" /><span class="grow"></span><span class="muted" id="cnt"></span></div>
     <div class="tbl-wrap"><table class="tbl"><thead><tr><th>접수일시</th><th>상태</th><th>분류</th><th>성함</th><th>소속</th><th>연락처</th><th class="num">인원</th><th>희망일</th></tr></thead><tbody id="rows"></tbody></table></div>
-    <dialog class="a-dlg" id="dlg"></dialog>`;
+    <nav class="a-pager" id="pager" aria-label="페이지"></nav><dialog class="a-dlg" id="dlg"></dialog>`;
+  let page = 1;
   const g = routeGen;
   const { data, error } = await sb.from('applications').select('*').order('created_at', { ascending: false });
   if (stale(g)) return;
@@ -461,13 +553,16 @@ async function applicationsView() {
   };
   const draw = () => {
     const list = filtered();
-    $('#cnt').textContent = `${list.length}건`;
-    $('#rows').innerHTML = list.length ? list.map((r) => `<tr data-id="${r.id}"><td>${fmtDT(r.created_at)}</td><td><span class="chip ${STATUS[r.status][1]}">${STATUS[r.status][0]}</span></td>
+    const pg = paginate(list, page, PER_ADMIN); page = pg.page;
+    $('#cnt').textContent = `${list.length}건${pg.pages > 1 ? ` · ${pg.page}/${pg.pages}쪽` : ''}`;
+    $('#pager').innerHTML = pagerHtml(pg.page, pg.pages);
+    $('#rows').innerHTML = list.length ? pg.items.map((r) => `<tr data-id="${r.id}"><td>${fmtDT(r.created_at)}</td><td><span class="chip ${STATUS[r.status][1]}">${STATUS[r.status][0]}</span></td>
       <td>${esc(r.category)}</td><td><b>${esc(r.name)}</b></td><td>${esc(r.organization)}</td><td>${esc(r.tel)}</td><td class="num">${r.headcount ?? ''}</td><td>${esc(r.preferred_date ?? '')}</td></tr>`).join('')
       : '<tr><td class="empty-row" colspan="8">신청서가 없습니다.</td></tr>';
   };
   draw();
-  ['#q', '#st', '#ct'].forEach((s) => $(s).addEventListener('input', draw));
+  ['#q', '#st', '#ct'].forEach((s) => $(s).addEventListener('input', () => { page = 1; draw(); }));
+  bindPager($('#pager'), (p) => { page = p; draw(); }, view);
   const dlg = $<HTMLDialogElement>('#dlg');
   $('#rows').addEventListener('click', (e) => {
     const tr = (e.target as HTMLElement).closest<HTMLElement>('tr[data-id]'); if (!tr) return;
@@ -681,7 +776,6 @@ async function route() {
   try {
     if (key === 'dashboard') await dashboardView();
     else if (key === 'applications') await applicationsView();
-    else if (key === 'gallery') await galleryView();
     else if (key === 'pages') await pagesView();
     else if (key === 'admins') await adminsView();
     else if (key === 'account') await accountView();

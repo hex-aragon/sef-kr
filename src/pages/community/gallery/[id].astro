@@ -10,5 +10,6 @@ const { g } = Astro.props as { g: any };
 const imgs = (g.images?.length ? g.images : [g.image_path]).filter(Boolean);
 ---
 <Sub section="커뮤니티" title={g.title} description={plainText(g.body).slice(0, 150) || g.title} crumb={{ href: url('community/gallery/'), label: '갤러리' }} image={imgs[0]}>
-  <Detail title={g.title} chip="교육 현장" meta={fmtDateSSR(g.taken_on)} images={imgs} body={cleanSSR(g.body)} back={{ href: url('community/gallery/'), label: '갤러리 목록으로' }} />
+  <Detail title={g.title} chip={g.category || '교육 현장'} meta={fmtDateSSR(g.taken_on)} images={imgs} body={cleanSSR(g.body)} back={{ href: url('community/gallery/'), label: '갤러리 목록으로' }}
+    rx={{ table: 'gallery', id: g.id, views: g.views, likes: g.likes }} />
 </Sub>

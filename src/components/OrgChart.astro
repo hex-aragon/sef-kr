@@ -1,20 +1,16 @@
 ---
-import { orgChart as o } from '../data/site';
+import { getPage } from '../lib/content';
+import { normalizeOrg, orgChartHtml } from '../lib/orgchart-html';
+const o = normalizeOrg((await getPage('organization'))?.data);
 ---
-<figure class="orgc" aria-label="국민안전교육진흥회 조직도">
-  {o.line.map((n, i) => (<><div class={`oc-node${i === 0 ? ' oc-head' : ''}`}>{n}</div><span class="oc-v" aria-hidden="true"></span></>))}
-  <div class="oc-row">
-    <div class="oc-node">{o.board}</div>
-    <div class="oc-side">{o.side.map((s) => <div class={`oc-node oc-sub${s.audit ? ' oc-audit' : ''}`}>{s.name}</div>)}</div>
-  </div>
-  <span class="oc-v" aria-hidden="true"></span>
-  <div class="oc-node">{o.office}</div>
-  <ul class="oc-teams">
-    {o.teams.map((t) => (
-      <li>
-        <div class="oc-team">{t.name}</div>
-        <ul>{t.duties.map((d) => <li>{d}</li>)}</ul>
-      </li>
-    ))}
-  </ul>
-</figure>
+<figure class="orgc" id="orgc" aria-label="국민안전교육진흥회 조직도" set:html={orgChartHtml(o)} />
+<script>
+  // 관리자에서 고친 조직도를 재배포 전에도 바로 보여 준다
+  import { sb } from '../lib/sb';
+  import { normalizeOrg, orgChartHtml } from '../lib/orgchart-html';
+  (async () => {
+    const { data } = await sb.from('pages').select('data').eq('slug', 'organization').maybeSingle();
+    const el = document.getElementById('orgc');
+    if (el && data?.data) { const html = orgChartHtml(normalizeOrg(data.data)); if (html !== el.innerHTML) el.innerHTML = html; }
+  })();
+</script>

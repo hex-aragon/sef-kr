@@ -38,6 +38,7 @@ const courseHref = (c: any) => url(`apply/course/${c.id}/`);
         <a class="btn btn-outline btn-sm" style="justify-self:start" href={courseHref(c)} data-open={c.id}>내용보기</a></article>
     ))}
   </div>
+  <nav class="pager" id="course-pager" aria-label="과정 목록 페이지"></nav>
   <div class="empty" id="course-empty" hidden style="margin-top:8px">
     <Icon name="calendar" size={36} />
     <strong>현재 모집 중인 과정이 없습니다</strong>
@@ -49,6 +50,7 @@ const courseHref = (c: any) => url(`apply/course/${c.id}/`);
     <div class="body">
       <dl class="info-list" style="margin:0" id="course-dlg-info"></dl>
       <div id="course-dlg-detail"></div>
+      <div id="course-dlg-rx"></div>
     </div>
     <footer>
       <button type="button" class="btn btn-outline btn-sm" data-close-course>닫기</button>
@@ -151,7 +153,12 @@ const courseHref = (c: any) => url(`apply/course/${c.id}/`);
 
   <script>
     import { sb, esc, clean, attachmentsHtml } from '../../lib/sb';
-    type Course = { id: number; category: string; branch: string | null; title: string; period: string | null; apply_period: string | null; place: string | null; capacity: string | null; detail: string | null; attachments: any[]; status: string; legacy_idx: number | null };
+    import { paginate, pagerHtml, bindPager } from '../../lib/pager';
+    import { reactionsHtml, hydrate } from '../../lib/reactions';
+    const PER = 10;
+    let page = 1;
+    const pagerEl = document.getElementById('course-pager')!;
+    type Course = { id: number; category: string; branch: string | null; title: string; period: string | null; apply_period: string | null; place: string | null; capacity: string | null; detail: string | null; attachments: any[]; status: string; views: number; likes: number; legacy_idx: number | null };
     const params = new URLSearchParams(location.search);
     const cat = (params.get('category') || '').replace('수사구조사', '수상구조사');
     const q = document.getElementById('course-q') as HTMLInputElement;
@@ -173,10 +180,12 @@ const courseHref = (c: any) => url(`apply/course/${c.id}/`);
     function render() {
       const s = q.value.trim().toLowerCase();
       const list = courses.filter((c) => (!cat || c.category === cat) && (!s || `${c.title} ${c.branch ?? ''} ${c.place ?? ''}`.toLowerCase().includes(s)));
-      rowsEl.innerHTML = list.map((c, i) => `<tr><td class="num">${list.length - i}</td><td>${esc(c.branch)}</td><td class="t">${esc(c.title)}${badge(c)}</td>
+      const pg = paginate(list, page, PER); page = pg.page;
+      pagerEl.innerHTML = pagerHtml(pg.page, pg.pages);
+      rowsEl.innerHTML = pg.items.map((c, i) => `<tr><td class="num">${list.length - pg.offset - i}</td><td>${esc(c.branch)}</td><td class="t">${esc(c.title)}${badge(c)}</td>
         <td class="num">${esc((c.period ?? '').replace('~', ' ~ '))}</td><td class="num">${esc((c.apply_period ?? '').replace('~', ' ~ '))}</td>
         <td>${esc(c.place)}</td><td>${esc(c.capacity)}</td><td><a class="btn btn-outline btn-sm" href="${rowsEl.dataset.base}${c.id}/" data-open="${c.id}">내용보기</a></td></tr>`).join('');
-      cardsEl.innerHTML = list.map((c) => `<article class="course-card"><span class="branch">${esc(c.branch)}</span><h3>${esc(c.title)}${badge(c)}</h3>
+      cardsEl.innerHTML = pg.items.map((c) => `<article class="course-card"><span class="branch">${esc(c.branch)}</span><h3>${esc(c.title)}${badge(c)}</h3>
         <dl><dt>연수기간</dt><dd>${esc(c.period)}</dd><dt>접수기간</dt><dd>${esc(c.apply_period)}</dd><dt>연수장소</dt><dd>${esc(c.place)}</dd><dt>정원</dt><dd>${esc(c.capacity)}</dd></dl>
         <a class="btn btn-outline btn-sm" style="justify-self:start" href="${rowsEl.dataset.base}${c.id}/" data-open="${c.id}">내용보기</a></article>`).join('');
       document.getElementById('course-total')!.textContent = String(list.length);
@@ -192,7 +201,9 @@ const courseHref = (c: any) => url(`apply/course/${c.id}/`);
         ? `<div class="prose">${clean(c.detail)}</div>${attachmentsHtml(c.attachments)}`
         : `<p class="notice-box" style="margin:0">세부 안내문은 준비 중입니다. 대표전화로 문의해 주세요.</p>${attachmentsHtml(c.attachments)}`;
       (document.getElementById('course-dlg-apply') as HTMLElement).hidden = c.status === 'closed';
-      sb.rpc('increment_views', { p_table: 'courses', p_id: c.id });
+      const rx = document.getElementById('course-dlg-rx')!;
+      rx.innerHTML = reactionsHtml('courses', c.id, c.views, c.likes);
+      hydrate(rx.firstElementChild as HTMLElement);
       dlg.showModal();
     }
     document.addEventListener('click', (e) => {
@@ -211,10 +222,11 @@ const courseHref = (c: any) => url(`apply/course/${c.id}/`);
       dlg.close();
       document.getElementById('apply-title')!.scrollIntoView({ behavior: 'smooth' });
     });
-    q.addEventListener('input', render);
+    q.addEventListener('input', () => { page = 1; render(); });
+    bindPager(pagerEl, (p) => { page = p; render(); }, document.querySelector<HTMLElement>('.board-tools')!);
 
     (async () => {
-      const { data, error } = await sb.from('courses').select('id,category,branch,title,period,apply_period,place,capacity,detail,attachments,status,legacy_idx')
+      const { data, error } = await sb.from('courses').select('id,category,branch,title,period,apply_period,place,capacity,detail,attachments,status,views,likes,legacy_idx')
         .order('sort', { ascending: false }).order('id', { ascending: false });
       if (error) { rowsEl.innerHTML = '<tr><td colspan="8">과정 목록을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</td></tr>'; return; }
       courses = data as Course[];

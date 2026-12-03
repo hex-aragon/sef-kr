@@ -4,15 +4,18 @@ import Icon from '../../components/Icon.astro';
 import { org } from '../../data/site';
 import { url } from '../../lib/url';
 import { getFaq, cleanSSR, plainText } from '../../lib/content';
+import { pagerHtml } from '../../lib/pager';
 const faqs = await getFaq();
+const PER = 10;
 const faqLd = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faqs.map((f: any) => ({ '@type': 'Question', name: f.title, acceptedAnswer: { '@type': 'Answer', text: plainText(f.body) } })) };
 ---
 <Sub section="커뮤니티" title="자주찾는질문" lead="국민안전교육진흥회의 모든 질문들을 알려드려요.">
   <div class="faq" id="faq">
-    {faqs.map((f: any, i: number) => (
+    {faqs.slice(0, PER).map((f: any, i: number) => (
       <details name="faq" open={i === 0}><summary><span class="q">Q</span>{f.title}<Icon name="chevronDown" size={20} /></summary><div class="a" set:html={cleanSSR(f.body)} /></details>
     ))}
   </div>
+  <nav class="pager" id="faq-pager" aria-label="질문 목록 페이지" set:html={pagerHtml(1, Math.ceil(faqs.length / PER))}></nav>
   {faqs.length > 0 && <script type="application/ld+json" set:html={JSON.stringify(faqLd)} />}
   <div class="cta-band" style="margin-top:64px">
     <div><h2>찾는 답변이 없으신가요?</h2><p>전화나 카카오톡으로 편하게 문의해 주세요.</p></div>
@@ -23,13 +26,23 @@ const faqLd = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity
   </div>
   <script>
     import { sb, esc, clean } from '../../lib/sb';
+    import { paginate, pagerHtml, bindPager } from '../../lib/pager';
     const box = document.getElementById('faq')!;
+    const pager = document.getElementById('faq-pager')!;
+    const PER = 10;
+    let rows: { title: string; body: string | null }[] = [];
+    function render(page: number) {
+      const pg = paginate(rows, page, PER);
+      box.innerHTML = pg.items.map((f, i) => `<details name="faq"${i === 0 && pg.page === 1 ? ' open' : ''}><summary><span class="q">Q</span>${esc(f.title)}${chevron}</summary><div class="a">${clean(f.body)}</div></details>`).join('');
+      pager.innerHTML = pagerHtml(pg.page, pg.pages);
+    }
+    bindPager(pager, render, box);
     const chevron = '<svg class="icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
     (async () => {
       const { data, error } = await sb.from('posts').select('id,title,body').eq('board', 'faq').order('sort', { ascending: false }).order('id');
       box.removeAttribute('aria-busy');
       if (error || !data?.length) { box.innerHTML = '<p class="empty">등록된 질문이 없습니다.</p>'; return; }
-      box.innerHTML = data.map((f, i) => `<details name="faq"${i === 0 ? ' open' : ''}><summary><span class="q">Q</span>${esc(f.title)}${chevron}</summary><div class="a">${clean(f.body)}</div></details>`).join('');
+      rows = data; render(1);
     })();
   </script>
 </Sub>

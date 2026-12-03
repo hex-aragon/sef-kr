@@ -3,7 +3,9 @@ import Sub from '../../layouts/Sub.astro';
 import Icon from '../../components/Icon.astro';
 import { getNews, plainText, fmtDateSSR } from '../../lib/content';
 import { url } from '../../lib/url';
+import { pagerHtml } from '../../lib/pager';
 const posts = await getNews();
+const PER = 10;
 const excerpt = (p: any) => (p.summary || plainText(p.body)).slice(0, 120);
 ---
 <Sub section="안전법령 및 소식" title="안전법령 및 소식" lead="안전 관련 법령과 국민안전교육진흥회의 소식을 알려드려요.">
@@ -21,27 +23,33 @@ const excerpt = (p: any) => (p.summary || plainText(p.body)).slice(0, 120);
   </div>
   <p style="color:var(--ink-3);font-size:14px;margin-bottom:12px">총 <b id="board-total" style="color:var(--ink)">{posts.length}</b>건</p>
   <ul class="board-list" id="board" data-base={url('news/')}>
-    {posts.map((p: any) => (
+    {posts.slice(0, PER).map((p: any) => (
       <li>
         <a class="board-item" href={p.link || url(`news/${p.id}/`)} data-id={p.id} {...(p.link ? { target: '_blank', rel: 'noopener' } : {})}>
           <span class={`b-type ${p.category === '법령' ? 'tone-blue' : 'tone-orange'} tone-icon`}>{p.category ?? '소식'}</span>
           <div><h3>{p.title}{p.link ? ' ↗' : ''}</h3>{excerpt(p) && <p>{excerpt(p)}</p>}</div>
-          <time datetime={p.published_at}>{fmtDateSSR(p.published_at)}</time>
+          <span class="b-meta"><time datetime={p.published_at}>{fmtDateSSR(p.published_at)}</time><span>조회 {(p.views ?? 0).toLocaleString()}</span>{p.likes > 0 && <span>♥ {p.likes}</span>}</span>
         </a>
       </li>
     ))}
   </ul>
+  <nav class="pager" id="board-pager" aria-label="게시판 페이지" set:html={pagerHtml(1, Math.ceil(posts.length / PER))}></nav>
   <div class="empty" id="board-empty" hidden style="margin-top:24px"><Icon name="search" size={36} /><strong>게시글이 없습니다</strong><p>다른 검색어를 입력해 보세요.</p></div>
 
   <dialog class="course-detail" id="post-dialog" aria-labelledby="post-title">
     <header><span class="chip" id="post-cat"></span><h2 id="post-title"></h2><p id="post-meta" style="margin-top:6px;font-size:13.5px;color:var(--ink-3)"></p></header>
-    <div class="body prose" id="post-body"></div>
+    <div class="body"><div class="prose" id="post-body"></div><div id="post-rx"></div></div>
     <footer><button type="button" class="btn btn-outline btn-sm" data-close>닫기</button></footer>
   </dialog>
 
   <script>
     import { sb, esc, clean, fmtDate, attachmentsHtml } from '../../lib/sb';
-    type Post = { id: number; category: string | null; title: string; summary: string | null; body: string | null; link: string | null; published_at: string; views: number; attachments: any[] };
+    import { paginate, pagerHtml, bindPager } from '../../lib/pager';
+    import { reactionsHtml, hydrate } from '../../lib/reactions';
+    type Post = { id: number; category: string | null; title: string; summary: string | null; body: string | null; link: string | null; published_at: string; views: number; likes: number; attachments: any[] };
+    const PER = 10;
+    const pager = document.getElementById('board-pager')!;
+    let page = Number(new URLSearchParams(location.search).get('page')) || 1;
     const list = document.getElementById('board')!;
     const q = document.getElementById('board-q') as HTMLInputElement;
     const btns = [...document.querySelectorAll<HTMLButtonElement>('[data-filter]')];
@@ -52,11 +60,14 @@ const excerpt = (p: any) => (p.summary || plainText(p.body)).slice(0, 120);
     function render() {
       const s = q.value.trim().toLowerCase();
       const rows = posts.filter((p) => (!type || p.category === type) && (!s || `${p.title} ${p.summary ?? ''}`.toLowerCase().includes(s)));
-      list.innerHTML = rows.map((p) => {
+      const pg = paginate(rows, page, PER); page = pg.page;
+      pager.innerHTML = pagerHtml(pg.page, pg.pages);
+      const u = new URL(location.href); if (page > 1) u.searchParams.set('page', String(page)); else u.searchParams.delete('page'); history.replaceState(null, '', u);
+      list.innerHTML = pg.items.map((p) => {
         const tone = p.category === '법령' ? 'tone-blue' : 'tone-orange';
         const inner = `<span class="b-type ${tone} tone-icon">${esc(p.category ?? '소식')}</span>
           <div><h3>${esc(p.title)}${p.link ? ' ↗' : ''}</h3>${p.summary ? `<p>${esc(p.summary)}</p>` : ''}</div>
-          <time datetime="${esc(p.published_at)}">${fmtDate(p.published_at)}</time>`;
+          <span class="b-meta"><time datetime="${esc(p.published_at)}">${fmtDate(p.published_at)}</time><span>조회 ${(p.views ?? 0).toLocaleString()}</span>${p.likes > 0 ? `<span>♥ ${p.likes}</span>` : ''}</span>`;
         return `<li>${p.link
           ? `<a class="board-item" href="${esc(p.link)}" target="_blank" rel="noopener" data-id="${p.id}">${inner}</a>`
           : `<a class="board-item" href="${list.dataset.base}${p.id}/" data-id="${p.id}">${inner}</a>`}</li>`;
@@ -71,14 +82,16 @@ const excerpt = (p: any) => (p.summary || plainText(p.body)).slice(0, 120);
       if (!el) return;
       const p = posts.find((x) => x.id === Number(el.dataset.id));
       if (!p) return;
-      sb.rpc('increment_views', { p_table: 'posts', p_id: p.id });
-      if (p.link) return;
+      if (p.link) { sb.rpc('reactions', { p_table: 'posts', p_id: p.id, p_view: true }); return; }
       if ((e as MouseEvent).ctrlKey || (e as MouseEvent).metaKey || (e as MouseEvent).shiftKey) return;   // 새 탭 열기는 상세 페이지로
       e.preventDefault();
       document.getElementById('post-cat')!.textContent = p.category ?? '소식';
       document.getElementById('post-title')!.textContent = p.title;
-      document.getElementById('post-meta')!.textContent = `${fmtDate(p.published_at)} · 조회 ${p.views + 1}`;
+      document.getElementById('post-meta')!.textContent = fmtDate(p.published_at);
       document.getElementById('post-body')!.innerHTML = clean(p.body || `<p>${esc(p.summary ?? '')}</p>`) + attachmentsHtml(p.attachments);
+      const rx = document.getElementById('post-rx')!;
+      rx.innerHTML = reactionsHtml('posts', p.id, p.views, p.likes);
+      hydrate(rx.firstElementChild as HTMLElement);
       dlg.showModal();
     });
     dlg.querySelector('[data-close]')!.addEventListener('click', () => dlg.close());
@@ -86,12 +99,13 @@ const excerpt = (p: any) => (p.summary || plainText(p.body)).slice(0, 120);
     btns.forEach((b) => b.addEventListener('click', () => {
       type = b.dataset.filter!;
       btns.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-      render();
+      page = 1; render();
     }));
-    q.addEventListener('input', render);
+    q.addEventListener('input', () => { page = 1; render(); });
+    bindPager(pager, (p) => { page = p; render(); }, list);
 
     (async () => {
-      const { data, error } = await sb.from('posts').select('id,category,title,summary,body,link,published_at,views,attachments,legacy_idx')
+      const { data, error } = await sb.from('posts').select('id,category,title,summary,body,link,published_at,views,likes,attachments,legacy_idx')
         .eq('board', 'news').order('published_at', { ascending: false }).order('sort', { ascending: false });
       if (error) list.innerHTML = '<li class="board-item">게시글을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</li>';
       else {

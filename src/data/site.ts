@@ -131,6 +131,9 @@ export const programs: Program[] = [
 ];
 
 /** 교육신청 분류 */
+/** 갤러리 게시판 분류 (관리자 > 갤러리에서 선택) */
+export const galleryCategories = ['교육 현장', '행사·협약', '기타'];
+
 export const applyCategories = [
   '어린이놀이시설 안전관리자 교육',
   '교직원 대상 구조 및 응급처치 교육',

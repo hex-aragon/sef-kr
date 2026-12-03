@@ -1,11 +1,13 @@
 import type { APIRoute } from 'astro';
-import { org, programs, designations, orgChart } from '../data/site';
+import { org, programs, designations } from '../data/site';
+import { normalizeOrg } from '../lib/orgchart-html';
 import { getPages, getCourses, getFaq, getNews, plainText } from '../lib/content';
 
 export const GET: APIRoute = async ({ site }) => {
   const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   const u = (p: string) => new URL(`${base}/${p}`, site).href;
   const [pages, courses, faq, news] = await Promise.all([getPages(), getCourses(), getFaq(), getNews()]);
+  const orgChart = normalizeOrg(pages.find((p) => p.slug === 'organization')?.data);
   const page = (slug: string) => pages.find((p: any) => p.slug === slug);
   const sec = (title: string, href: string, body: string) => (body.trim() ? [`## ${title}`, `출처: ${href}`, '', body.trim(), ''] : []);
   const hist = page('history')?.data?.periods ?? [];

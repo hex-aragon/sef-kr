@@ -4,7 +4,9 @@ import Icon from '../../components/Icon.astro';
 import Pending from '../../components/Pending.astro';
 import { designations } from '../../data/site';
 import { getMou, mediaUrlSSR, cleanSSR, fmtDateSSR } from '../../lib/content';
+import { pagerHtml } from '../../lib/pager';
 const mou = await getMou();
+const PER = 12;
 ---
 <Sub section="커뮤니티" title="MOU체결, 인증 및 지정서 내역" lead="국민안전교육진흥회의 인증·지정 및 협약 현황입니다.">
   <h2 class="section-title" style="font-size:clamp(22px,2.6vw,30px);margin-bottom:24px">인증 및 지정</h2>
@@ -15,7 +17,7 @@ const mou = await getMou();
   </ul>
   <h2 class="section-title" style="font-size:clamp(22px,2.6vw,30px);margin:72px 0 24px">MOU 체결 및 지정서 내역</h2>
   <div class="gallery-grid" id="mou-list">
-    {mou.map((p: any) => (
+    {mou.slice(0, PER).map((p: any) => (
       <figure data-full={p.thumbnail ? mediaUrlSSR(p.thumbnail) : undefined} tabindex={p.thumbnail ? 0 : undefined}>
         {p.thumbnail && <img src={mediaUrlSSR(p.thumbnail)} alt={p.title} loading="lazy" />}
         <figcaption>{p.category && <><span class="chip" style="margin-bottom:6px">{p.category}</span><br /></>}{p.title}<time>{fmtDateSSR(p.published_at)}</time>
@@ -23,19 +25,29 @@ const mou = await getMou();
       </figure>
     ))}
   </div>
+  <nav class="pager" id="mou-pager" aria-label="MOU·지정서 목록 페이지" set:html={pagerHtml(1, Math.ceil(mou.length / PER))}></nav>
   <div id="mou-empty" hidden={mou.length > 0}><Pending icon="file" title="협약 및 지정서 자료를 정리하고 있습니다" /></div>
   <dialog class="lightbox" id="lightbox"><img alt="" /></dialog>
   <script>
     import { sb, esc, mediaUrl, fmtDate, clean, attachmentsHtml } from '../../lib/sb';
+    import { paginate, pagerHtml, bindPager } from '../../lib/pager';
     const box = document.getElementById('mou-list')!;
     const lb = document.getElementById('lightbox') as HTMLDialogElement;
-    (async () => {
-      const { data } = await sb.from('posts').select('id,category,title,body,thumbnail,attachments,published_at').eq('board', 'mou').order('published_at', { ascending: false });
-      if (!data?.length) { document.getElementById('mou-empty')!.hidden = false; return; }
-      box.innerHTML = data.map((p) => `<figure${p.thumbnail ? ` data-full="${esc(mediaUrl(p.thumbnail))}" tabindex="0"` : ''}>
+    const pager = document.getElementById('mou-pager')!;
+    let rows: any[] = [];
+    function render(page: number) {
+      const pg = paginate(rows, page, 12);
+      pager.innerHTML = pagerHtml(pg.page, pg.pages);
+      box.innerHTML = pg.items.map((p) => `<figure${p.thumbnail ? ` data-full="${esc(mediaUrl(p.thumbnail))}" tabindex="0"` : ''}>
         ${p.thumbnail ? `<img src="${esc(mediaUrl(p.thumbnail))}" alt="${esc(p.title)}" loading="lazy" />` : ''}
         <figcaption>${p.category ? `<span class="chip" style="margin-bottom:6px">${esc(p.category)}</span><br/>` : ''}${esc(p.title)}<time>${fmtDate(p.published_at)}</time>
         ${p.body ? `<div class="prose" style="font-size:14px;margin-top:8px">${clean(p.body)}</div>` : ''}${attachmentsHtml(p.attachments)}</figcaption></figure>`).join('');
+    }
+    bindPager(pager, render, box);
+    (async () => {
+      const { data } = await sb.from('posts').select('id,category,title,body,thumbnail,attachments,published_at').eq('board', 'mou').order('published_at', { ascending: false });
+      if (!data?.length) { document.getElementById('mou-empty')!.hidden = false; return; }
+      rows = data; render(1);
     })();
     box.addEventListener('click', (e) => {
       const f = (e.target as HTMLElement).closest<HTMLElement>('[data-full]');

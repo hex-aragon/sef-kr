@@ -10,6 +10,7 @@ const { p } = Astro.props as { p: any };
 const desc = plainText(p.summary || p.body).slice(0, 150);
 ---
 <Sub section="안전법령 및 소식" title={p.title} description={desc} crumb={{ href: url('news/'), label: '안전법령 및 소식' }} published={p.published_at}>
-  <Detail title={p.title} chip={p.category ?? '소식'} meta={`${fmtDateSSR(p.published_at)} · 조회 ${p.views ?? 0}`}
-    body={cleanSSR(p.body || `<p>${p.summary ?? ''}</p>`)} back={{ href: url('news/'), label: '목록으로' }} />
+  <Detail title={p.title} chip={p.category ?? '소식'} meta={fmtDateSSR(p.published_at)}
+    body={cleanSSR(p.body || `<p>${p.summary ?? ''}</p>`)} attachments={p.attachments ?? []} back={{ href: url('news/'), label: '목록으로' }}
+    rx={{ table: 'posts', id: p.id, views: p.views, likes: p.likes }} />
 </Sub>

@@ -1,9 +1,10 @@
 ---
-/** 게시물 상세(정적) 공통 레이아웃: 제목·메타·본문·첨부·목록으로 */
+/** 게시물 상세(정적) 공통 레이아웃: 제목·메타·본문·첨부·조회수/좋아요·목록으로 */
 import Icon from './Icon.astro';
 import { mediaUrlSSR } from '../lib/content';
-interface Props { title: string; meta?: string; chip?: string; body: string; attachments?: { name: string; path: string }[]; back: { href: string; label: string }; images?: string[] }
-const { title, meta, chip, body, attachments = [], back, images = [] } = Astro.props;
+import { reactionsHtml, type RxTable } from '../lib/reactions-html';
+interface Props { title: string; meta?: string; chip?: string; body: string; attachments?: { name: string; path: string }[]; back: { href: string; label: string }; images?: string[]; rx?: { table: RxTable; id: number; views?: number; likes?: number } }
+const { title, meta, chip, body, attachments = [], back, images = [], rx } = Astro.props;
 ---
 <article class="detail">
   <header class="detail-head">
@@ -17,5 +18,10 @@ const { title, meta, chip, body, attachments = [], back, images = [] } = Astro.p
     <ul class="attach-list">{attachments.map((a) => <li><a href={mediaUrlSSR(a.path)} target="_blank" rel="noopener" download>📎 {a.name}</a></li>)}</ul>
   )}
   <slot />
+  {rx && <Fragment set:html={reactionsHtml(rx.table, rx.id, rx.views ?? 0, rx.likes ?? 0)} />}
   <p class="detail-back"><a class="btn btn-outline" href={back.href}><Icon name="chevronLeft" size={16} />{back.label}</a></p>
 </article>
+<script>
+  import { hydrateAll } from '../lib/reactions';
+  hydrateAll();
+</script>

@@ -1,82 +1,102 @@
 ---
 import Sub from '../../../layouts/Sub.astro';
 import Icon from '../../../components/Icon.astro';
-import { org } from '../../../data/site';
+import { org, galleryCategories } from '../../../data/site';
 import { url } from '../../../lib/url';
+import { pagerHtml } from '../../../lib/pager';
 import { getGallery, mediaUrlSSR, fmtDateSSR } from '../../../lib/content';
 const all = await getGallery();
-const first = all.slice(0, 12);
+const PER = 12;
+const first = all.slice(0, PER);
 const imgsOf = (g: any) => (g.images?.length ? g.images : [g.image_path]).filter(Boolean);
 ---
 <Sub section="커뮤니티" title="갤러리" lead="안전교육의 현장들을 둘러보아요.">
   <div class="board-tools">
-    <p style="color:var(--ink-3);font-size:14px">전체 <b id="g-total" style="color:var(--ink)">{all.length}</b>건</p>
+    <div class="seg" role="group" aria-label="분류 필터">
+      <button type="button" aria-pressed="true" data-cat="">전체</button>
+      {galleryCategories.map((c) => <button type="button" aria-pressed="false" data-cat={c}>{c}</button>)}
+    </div>
     <label class="search-field">
       <span class="sr-only">갤러리 검색</span>
       <Icon name="search" size={18} />
-      <input type="search" id="g-q" placeholder="학교명·교육명 검색" />
+      <input type="search" id="g-q" placeholder="제목·내용 검색" />
     </label>
   </div>
+  <p style="color:var(--ink-3);font-size:14px;margin-bottom:16px">전체 <b id="g-total" style="color:var(--ink)">{all.length}</b>건</p>
   <div class="gallery-grid" id="gallery" data-base={url('community/gallery/')}>
     {first.map((g: any) => (
       <figure data-id={g.id}><a class="g-link" href={url(`community/gallery/${g.id}/`)}>
         <img src={mediaUrlSSR(imgsOf(g)[0])} alt={g.title} loading="lazy" decoding="async" />
         {imgsOf(g).length > 1 && <span class="g-count">{imgsOf(g).length}장</span>}
-        <figcaption>{g.title}<time>{fmtDateSSR(g.taken_on)}</time></figcaption></a></figure>
+        <figcaption><span class="g-cat">{g.category}</span><br />{g.title}<span class="g-meta"><time>{fmtDateSSR(g.taken_on)}</time><span>조회 {g.views ?? 0}</span></span></figcaption></a></figure>
     ))}
   </div>
-  <nav class="g-pager" id="g-pager" aria-label="갤러리 페이지"></nav>
+  <nav class="pager" id="g-pager" aria-label="갤러리 페이지" set:html={pagerHtml(1, Math.ceil(all.length / PER))}></nav>
   <div class="empty" id="gallery-empty" hidden>
     <Icon name="image" size={44} />
     <strong>게시물이 없습니다</strong>
-    <p>다른 검색어를 입력해 보세요.</p>
+    <p>다른 분류나 검색어를 선택해 보세요.</p>
     <p style="margin-top:20px"><a class="btn btn-outline" href={org.kakao} target="_blank" rel="noopener"><Icon name="chat" size={16} />카카오톡 채널에서 소식 받기</a></p>
   </div>
   <dialog class="g-dialog" id="g-dialog" aria-labelledby="g-title">
     <header>
-      <div><h2 id="g-title"></h2><p class="meta" id="g-meta"></p></div>
+      <div><span class="chip" id="g-cat"></span><h2 id="g-title"></h2><p class="meta" id="g-meta"></p></div>
       <button type="button" class="icon-btn" data-close aria-label="닫기"><Icon name="x" size={20} /></button>
     </header>
-    <div class="g-body"><div class="g-imgs" id="g-imgs"></div><div class="prose" id="g-text" style="margin-top:20px;max-width:none"></div></div>
+    <div class="g-body"><div class="g-imgs" id="g-imgs"></div><div class="prose" id="g-text" style="margin-top:20px;max-width:none"></div><div id="g-rx"></div></div>
   </dialog>
   <script>
     import { sb, esc, mediaUrl, fmtDate, clean } from '../../../lib/sb';
-    type G = { id: number; title: string; taken_on: string | null; image_path: string; images: string[] | null; body: string | null; views: number; legacy_idx: number | null };
+    import { paginate, pagerHtml, bindPager } from '../../../lib/pager';
+    import { reactionsHtml, hydrate } from '../../../lib/reactions';
+    type G = { id: number; category: string | null; title: string; taken_on: string | null; image_path: string; images: string[] | null; body: string | null; views: number; likes: number; legacy_idx: number | null };
     const PER = 12;
     const box = document.getElementById('gallery')!;
     const pager = document.getElementById('g-pager')!;
     const q = document.getElementById('g-q') as HTMLInputElement;
     const dlg = document.getElementById('g-dialog') as HTMLDialogElement;
+    const cats = [...document.querySelectorAll<HTMLButtonElement>('[data-cat]')];
+    const params = new URLSearchParams(location.search);
     let items: G[] = [];
-    let page = 1;
+    let page = Number(params.get('page')) || 1;
+    let cat = params.get('category') ?? '';
     const imgsOf = (g: G) => (g.images?.length ? g.images : [g.image_path]).filter(Boolean);
-    const filtered = () => { const s = q.value.trim().toLowerCase(); return items.filter((g) => !s || `${g.title} ${(g.body ?? '').replace(/<[^>]+>/g, '')}`.toLowerCase().includes(s)); };
+    const filtered = () => {
+      const s = q.value.trim().toLowerCase();
+      return items.filter((g) => (!cat || (g.category ?? '교육 현장') === cat) && (!s || `${g.title} ${(g.body ?? '').replace(/<[^>]+>/g, '')}`.toLowerCase().includes(s)));
+    };
+    function syncUrl() {
+      const u = new URL(location.href);
+      page > 1 ? u.searchParams.set('page', String(page)) : u.searchParams.delete('page');
+      cat ? u.searchParams.set('category', cat) : u.searchParams.delete('category');
+      history.replaceState(null, '', u);
+    }
     function render() {
       const list = filtered();
-      const pages = Math.max(1, Math.ceil(list.length / PER));
-      page = Math.min(page, pages);
-      const cur = list.slice((page - 1) * PER, page * PER);
+      const pg = paginate(list, page, PER); page = pg.page;
+      cats.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.cat === cat)));
       document.getElementById('g-total')!.textContent = String(list.length);
       document.getElementById('gallery-empty')!.hidden = list.length > 0;
       box.removeAttribute('aria-busy');
-      box.innerHTML = cur.map((g) => {
+      box.innerHTML = pg.items.map((g) => {
         const imgs = imgsOf(g);
         return `<figure data-id="${g.id}"><a class="g-link" href="${box.dataset.base}${g.id}/">
           <img src="${esc(mediaUrl(imgs[0]))}" alt="${esc(g.title)}" loading="lazy" decoding="async" />
           ${imgs.length > 1 ? `<span class="g-count">${imgs.length}장</span>` : ''}
-          <figcaption>${esc(g.title)}<time>${fmtDate(g.taken_on)}</time></figcaption></a></figure>`;
+          <figcaption><span class="g-cat">${esc(g.category ?? '교육 현장')}</span><br />${esc(g.title)}<span class="g-meta"><time>${fmtDate(g.taken_on)}</time><span>조회 ${(g.views ?? 0).toLocaleString()}</span>${g.likes ? `<span>♥ ${g.likes}</span>` : ''}</span></figcaption></a></figure>`;
       }).join('');
-      // 페이지 번호 (현재 기준 앞뒤 4개)
-      const from = Math.max(1, page - 4), to = Math.min(pages, from + 8);
-      const btn = (p: number, label = String(p)) => `<button type="button" data-p="${p}"${p === page ? ' aria-current="page"' : ''}>${label}</button>`;
-      pager.innerHTML = pages > 1 ? `${page > 1 ? btn(page - 1, '‹') : ''}${Array.from({ length: to - from + 1 }, (_, i) => btn(from + i)).join('')}${page < pages ? btn(page + 1, '›') : ''}` : '';
+      pager.innerHTML = pagerHtml(pg.page, pg.pages);
+      syncUrl();
     }
     function open(g: G) {
+      document.getElementById('g-cat')!.textContent = g.category ?? '교육 현장';
       document.getElementById('g-title')!.textContent = g.title;
-      document.getElementById('g-meta')!.textContent = `${fmtDate(g.taken_on)} · 조회 ${(g.views ?? 0) + 1}`;
+      document.getElementById('g-meta')!.textContent = `${fmtDate(g.taken_on)}${imgsOf(g).length > 1 ? ` · 사진 ${imgsOf(g).length}장` : ''}`;
       document.getElementById('g-imgs')!.innerHTML = imgsOf(g).map((p) => `<img src="${esc(mediaUrl(p))}" alt="${esc(g.title)}" loading="lazy" />`).join('');
       document.getElementById('g-text')!.innerHTML = clean(g.body);
-      sb.rpc('increment_views', { p_table: 'gallery', p_id: g.id });
+      const rx = document.getElementById('g-rx')!;
+      rx.innerHTML = reactionsHtml('gallery', g.id, g.views, g.likes);
+      hydrate(rx.firstElementChild as HTMLElement);
       dlg.showModal();
       dlg.querySelector('.g-body')!.scrollTop = 0;
     }
@@ -86,16 +106,17 @@ const imgsOf = (g: any) => (g.images?.length ? g.images : [g.image_path]).filter
       const g = items.find((x) => x.id === Number(f.dataset.id));
       if (g) { e.preventDefault(); open(g); }
     });
-    pager.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-p]'); if (b) { page = Number(b.dataset.p); render(); box.scrollIntoView({ behavior: 'smooth', block: 'start' }); } });
+    bindPager(pager, (p) => { page = p; render(); }, box);
+    cats.forEach((b) => b.addEventListener('click', () => { cat = b.dataset.cat!; page = 1; render(); }));
     q.addEventListener('input', () => { page = 1; render(); });
     dlg.querySelector('[data-close]')!.addEventListener('click', () => dlg.close());
     dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
     (async () => {
-      const { data } = await sb.from('gallery').select('id,title,taken_on,image_path,images,body,views,legacy_idx')
+      const { data } = await sb.from('gallery').select('id,category,title,taken_on,image_path,images,body,views,likes,legacy_idx')
         .order('sort', { ascending: false }).order('taken_on', { ascending: false, nullsFirst: false }).order('legacy_idx', { ascending: false, nullsFirst: true });
       items = (data ?? []) as G[];
       render();
-      const idx = Number(new URLSearchParams(location.search).get('idx'));
+      const idx = Number(params.get('idx'));
       const hit = idx && (items.find((g) => g.legacy_idx === idx) ?? items.find((g) => g.id === idx));
       if (hit) open(hit);
     })();

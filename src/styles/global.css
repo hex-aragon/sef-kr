@@ -558,9 +558,25 @@ a.partner-card:hover { border-color: var(--brand-700); }
   &:hover figcaption { color: var(--brand-700); } }
 .gallery-grid .g-link { display: block; color: inherit; position: relative; }
 .gallery-grid .g-count { position: absolute; top: 10px; right: 10px; background: rgb(0 0 0 / .65); color: #fff; font-size: 13px; font-weight: 700; padding: 2px 8px; border-radius: 4px; }
-.g-pager { display: flex; justify-content: center; gap: 6px; margin-top: 40px; flex-wrap: wrap; }
-.g-pager button { min-width: 44px; height: 44px; border-radius: var(--radius); border: 1px solid var(--line-strong); background: #fff; font-weight: 600;
+/* 페이지 번호 */
+.pager, .g-pager { display: flex; justify-content: center; gap: 6px; margin-top: 40px; flex-wrap: wrap; &:empty { display: none; } }
+.pager button, .g-pager button { min-width: 44px; height: 44px; padding: 0 6px; border-radius: var(--radius); border: 1px solid var(--line-strong); background: #fff; font-weight: 600; font-size: 16px; color: var(--ink-2); cursor: pointer;
+  &:hover { border-color: var(--brand-700); color: var(--brand-700); }
   &[aria-current='page'] { background: var(--brand-700); color: #fff; border-color: var(--brand-700); } }
+@media (max-width: 480px) { .pager button, .g-pager button { min-width: 40px; height: 40px; } }
+
+/* 조회수·좋아요 */
+.reactions { display: flex; justify-content: center; align-items: center; gap: 16px; flex-wrap: wrap; margin: 40px 0 8px; padding: 20px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+  & .rx-views { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-3); font-size: 15px; & b { color: var(--ink-2); font-weight: 700; } }
+  & .rx-like { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 22px; border-radius: 999px; border: 1px solid var(--line-strong); background: #fff;
+    font: inherit; font-size: 16px; font-weight: 600; color: var(--ink-2); cursor: pointer; transition: border-color .15s, background .15s, color .15s;
+    &:hover { border-color: #e11d48; color: #be123c; }
+    &[aria-pressed='true'] { background: #fff1f2; border-color: #fb7185; color: #be123c; & .icon { fill: currentColor; } }
+    &:disabled { opacity: .5; cursor: not-allowed; } } }
+.board-item .b-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-size: 14px; color: var(--ink-3); white-space: nowrap; font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) { .board-item .b-meta { flex-direction: row; gap: 10px; } }
+.gallery-grid .g-meta { display: flex; gap: 10px; font-size: 13.5px; color: var(--ink-3); font-weight: 400; margin-top: 2px; }
+.gallery-grid .g-cat { display: inline-block; font-size: 12.5px; font-weight: 700; color: var(--brand-700); margin-bottom: 2px; }
 .lightbox { border: 0; padding: 0; background: transparent; max-width: min(92vw, 1100px);
   &::backdrop { background: rgb(0 0 0 / .85); } & img { border-radius: var(--radius); max-height: 84vh; } }
 .lb-cap { color: #fff; text-align: center; margin-top: 12px; font-weight: 600; }
