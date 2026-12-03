@@ -91,7 +91,7 @@ const imgsOf = (g: any) => (g.images?.length ? g.images : [g.image_path]).filter
     function open(g: G) {
       document.getElementById('g-cat')!.textContent = g.category ?? '교육 현장';
       document.getElementById('g-title')!.textContent = g.title;
-      document.getElementById('g-meta')!.textContent = `${fmtDate(g.taken_on)}${imgsOf(g).length > 1 ? ` · 사진 ${imgsOf(g).length}장` : ''}`;
+      document.getElementById('g-meta')!.textContent = [g.taken_on ? fmtDate(g.taken_on) : '', imgsOf(g).length > 1 ? `사진 ${imgsOf(g).length}장` : ''].filter(Boolean).join(' · ');
       document.getElementById('g-imgs')!.innerHTML = imgsOf(g).map((p) => `<img src="${esc(mediaUrl(p))}" alt="${esc(g.title)}" loading="lazy" />`).join('');
       document.getElementById('g-text')!.innerHTML = clean(g.body);
       const rx = document.getElementById('g-rx')!;
