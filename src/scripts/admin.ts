@@ -6,6 +6,9 @@ type Row = Record<string, any>;
 const $ = <T extends HTMLElement = HTMLElement>(s: string, el: ParentNode = document) => el.querySelector<T>(s)!;
 const $$ = <T extends HTMLElement = HTMLElement>(s: string, el: ParentNode = document) => [...el.querySelectorAll<T>(s)];
 let view = $('#view');
+/** 화면 전환 세대 번호 — 늦게 도착한 이전 화면의 응답이 새 화면을 덮어쓰지 않게 막는다 */
+let routeGen = 0;
+const stale = (g: number) => g !== routeGen;
 const actions = $('#view-actions');
 let me: { id: string; email: string; role: string } | null = null;
 
@@ -236,7 +239,9 @@ async function listView(key: string) {
   let q = sb.from(E.table).select('*');
   for (const [k, v] of Object.entries(E.where ?? {})) q = q.eq(k, v);
   for (const [col, asc] of E.order) q = q.order(col, { ascending: asc });
+  const g = routeGen;
   const { data, error } = await q;
+  if (stale(g)) return;
   if (error) return fail(error);
   const rows = data as Row[];
   const draw = () => {
@@ -256,7 +261,9 @@ async function editView(key: string, id: string) {
   const E = ENTITIES[key];
   let row: Row = { ...(E.defaults ?? {}) };
   if (id !== 'new') {
+    const g = routeGen;
     const { data, error } = await sb.from(E.table).select('*').eq('id', id).single();
+    if (stale(g)) return;
     if (error) return fail(error);
     row = data;
   }
@@ -345,8 +352,10 @@ async function galleryView() {
   view.innerHTML = `<div class="card" style="margin-bottom:14px"><div class="row2"><label class="field"><span class="lbl">사진 제목</span><input class="input" id="g-title" placeholder="예: 교직원 응급처치 교육" /></label><label class="field"><span class="lbl">촬영일</span><input class="input" id="g-date" type="date" /></label></div>
     <div class="dropzone" id="drop" style="margin-top:12px">사진을 여기로 끌어다 놓거나 <b>클릭해서 선택</b>하세요<br/><small>여러 장 가능 · 자동으로 웹용 크기로 줄이고 위치정보(EXIF)를 지웁니다</small></div></div>
     <div class="tbl-wrap"><table class="tbl"><thead><tr><th>사진</th><th>제목</th><th>촬영일</th><th>순서</th><th>공개</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>`;
+  const g = routeGen;
   const load = async () => {
     const { data, error } = await sb.from('gallery').select('*').order('sort', { ascending: false }).order('taken_on', { ascending: false, nullsFirst: false });
+    if (stale(g)) return;
     if (error) return fail(error);
     $('#rows').innerHTML = data!.length ? data!.map((g) => `<tr data-id="${g.id}" style="cursor:default"><td><img class="thumb" src="${esc(mediaUrl(g.image_path))}" alt="" loading="lazy" /></td>
       <td><input class="input" data-k="title" value="${esc(g.title)}" /></td><td><input class="input" type="date" data-k="taken_on" value="${esc(g.taken_on ?? '')}" /></td>
@@ -392,7 +401,9 @@ async function galleryView() {
 // ---------------------------------------------------------------- pages (인사말·조직도·연혁)
 async function pagesView() {
   setTitle('기관소개 페이지', '');
+  const g = routeGen;
   const { data, error } = await sb.from('pages').select('*');
+  if (stale(g)) return;
   if (error) return fail(error);
   const by = Object.fromEntries((data ?? []).map((p) => [p.slug, p]));
   view.innerHTML = `<div class="form">
@@ -439,7 +450,9 @@ async function applicationsView() {
     <input class="input search" type="search" id="q" placeholder="이름·소속·연락처 검색" /><span class="grow"></span><span class="muted" id="cnt"></span></div>
     <div class="tbl-wrap"><table class="tbl"><thead><tr><th>접수일시</th><th>상태</th><th>분류</th><th>성함</th><th>소속</th><th>연락처</th><th class="num">인원</th><th>희망일</th></tr></thead><tbody id="rows"></tbody></table></div>
     <dialog class="a-dlg" id="dlg"></dialog>`;
+  const g = routeGen;
   const { data, error } = await sb.from('applications').select('*').order('created_at', { ascending: false });
+  if (stale(g)) return;
   if (error) return fail(error);
   const rows = data as Row[];
   const filtered = () => {
@@ -539,7 +552,9 @@ const DEV: Record<string, string> = { desktop: 'PC', mobile: '모바일', tablet
 
 async function dashboardView() {
   setTitle('대시보드', `<select class="input" id="range" style="width:auto"><option value="7">최근 7일</option><option value="30" selected>최근 30일</option><option value="90">최근 90일</option></select>`);
+  const g = routeGen;
   const render = async () => {
+    if (stale(g)) return;
     const n = Number($<HTMLSelectElement>('#range').value);
     const since = daysAgo(n - 1);
     view.innerHTML = '<p class="muted">불러오는 중…</p>';
@@ -549,6 +564,7 @@ async function dashboardView() {
       sb.from('posts').select('title,views,board').order('views', { ascending: false }).limit(5),
       sb.from('courses').select('title,views').order('views', { ascending: false }).limit(5),
     ]);
+    if (stale(g)) return;
     if (st.error) return fail(st.error);
     const rows = st.data ?? [];
     const days = Array.from({ length: n }, (_, i) => daysAgo(n - 1 - i));
@@ -584,7 +600,9 @@ async function dashboardView() {
 // ---------------------------------------------------------------- admins & account
 async function adminsView() {
   setTitle('관리자 계정', '');
+  const g = routeGen;
   const { data, error } = await sb.from('admins').select('*').order('created_at');
+  if (stale(g)) return;
   if (error) return fail(error);
   const owner = me?.role === 'owner';
   view.innerHTML = `<div class="tbl-wrap" style="margin-bottom:16px"><table class="tbl"><thead><tr><th>이메일</th><th>역할</th><th>등록일</th><th></th></tr></thead><tbody>
@@ -609,7 +627,9 @@ async function adminsView() {
 
 async function accountView() {
   setTitle('내 계정·보안', '');
+  const g = routeGen;
   const { data: f } = await sb.auth.mfa.listFactors();
+  if (stale(g)) return;
   const totp = (f?.totp ?? []).filter((x) => x.status === 'verified');
   view.innerHTML = `<div class="form">
     <div class="card form"><h2 style="margin:0;font-size:16px">비밀번호 변경</h2>
@@ -654,6 +674,7 @@ async function route() {
   const [, key = 'dashboard', id] = (location.hash || '#/dashboard').split('/');
   $$('.a-side a[href^="#/"]').forEach((a) => (a.getAttribute('href') === `#/${key}` ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
   $('.a-shell').classList.remove('nav-open');
+  routeGen++;
   const fresh = view.cloneNode(false) as HTMLElement; // 이전 화면의 이벤트 리스너 제거
   view.replaceWith(fresh);
   view = fresh;
