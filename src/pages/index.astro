@@ -1,7 +1,7 @@
 ---
 /**
  * 메인 (KRDS 방식)
- *  - 자동 넘김 배너 대신 고정 배너 1장 + '자주 찾는 서비스'
+ *  - 배너 2장 자동 넘김(정지·이전·다음 버튼, 마우스·키보드 초점 시 멈춤, 동작 줄이기 설정 시 정지) + '자주 찾는 서비스'
  *  - 교육과정·소식·현장 사진은 빌드 시 미리 렌더링(검색엔진 노출), 화면에서는 그대로 사용
  */
 import Base from '../layouts/Base.astro';
@@ -16,6 +16,10 @@ const news = (await getNews()).slice(0, 5);
 const gallery = (await getGallery()).slice(0, 8);
 const newsHref = (p: any) => p.link || url(`news/${p.id}/`);
 
+const slides = [
+  { img: 'brand/hero1', eyebrow: '국민 생활안전 교육 전문기관', title: '안전은 생명!<br />아는 만큼 <em>안전</em>합니다.', lead: '구조·응급처치부터 수상안전, 어린이놀이시설 안전관리까지<br class="pc" /> 학교와 지역사회의 안전 역량을 키웁니다.' },
+  { img: 'brand/hero2', eyebrow: '행정안전부 안전관리 지원기관', title: '배움이 곧<br /><em>생명</em>을 지키는 힘', lead: '전문 강사진의 심폐소생술·응급처치 교육으로<br class="pc" /> 학교와 지역사회의 안전을 지킵니다.' },
+];
 const services = [
   { icon: 'clipboard', title: '교육 신청', desc: '연수·교육 신청서 작성', href: url('apply/') },
   { icon: 'monitor', title: '사이버교육센터', desc: '놀이시설 안전관리자 온라인 수강', href: org.cyber, ext: true, hot: true },
@@ -27,19 +31,37 @@ const services = [
 ---
 <Base home>
   <!-- 배너 -->
-  <section class="hero" aria-labelledby="hero-title">
-    <picture>
-      <source media="(max-width: 760px)" srcset={url('brand/hero2-m.webp')} />
-      <img class="hero-photo" src={url('brand/hero2.webp')} alt="" width="1920" height="500" fetchpriority="high" />
-    </picture>
+  <section class="hero" aria-roledescription="carousel" aria-label="메인 배너" id="hero">
+    <h1 class="sr-only">국민안전교육진흥회 — 국민 생활안전 교육 전문기관</h1>
+    {slides.map((sl, i) => (
+      <picture>
+        <source media="(max-width: 760px)" srcset={url(`${sl.img}-m.webp`)} />
+        <img class={`hero-photo${i === 0 ? ' is-on' : ''}`} data-slide={i} src={url(`${sl.img}.webp`)} alt="" width="1920" height="500" fetchpriority={i === 0 ? 'high' : undefined} loading={i === 0 ? undefined : 'lazy'} />
+      </picture>
+    ))}
     <div class="container hero-inner">
-      <div class="hero-copy">
-        <p class="hero-eyebrow">국민 생활안전 교육 전문기관</p>
-        <h1 id="hero-title">안전은 생명!<br />아는 만큼 <em>안전</em>합니다.</h1>
-        <p class="hero-lead">구조·응급처치부터 수상안전, 어린이놀이시설 안전관리까지<br class="pc" /> 학교와 지역사회의 안전 역량을 키웁니다.</p>
+      <div class="hero-main">
+        <div class="hero-copies">
+          {slides.map((sl, i) => (
+            <div class={`hero-copy${i === 0 ? ' is-on' : ''}`} data-slide={i} role="group" aria-roledescription="slide" aria-label={`${i + 1} / ${slides.length}`} aria-hidden={i === 0 ? undefined : 'true'}>
+              <p class="hero-eyebrow">{sl.eyebrow}</p>
+              <p class="hero-title" set:html={sl.title} />
+              <p class="hero-lead" set:html={sl.lead} />
+            </div>
+          ))}
+        </div>
         <div class="hero-cta">
           <a href={url('apply/')} class="btn btn-primary btn-lg">교육 신청하기 <Icon name="arrowRight" size={18} /></a>
           <a href={`tel:${org.tel}`} class="btn btn-white btn-lg"><Icon name="phone" size={18} />{org.tel}</a>
+        </div>
+        <div class="hero-ctrls">
+          <button type="button" class="hero-ctrl" data-hero="prev" aria-label="이전 배너"><Icon name="chevronLeft" size={18} /></button>
+          <span class="hero-count"><b data-hero-cur>1</b> / {slides.length}</span>
+          <button type="button" class="hero-ctrl" data-hero="next" aria-label="다음 배너"><Icon name="chevronRight" size={18} /></button>
+          <button type="button" class="hero-ctrl" data-hero="toggle" aria-label="자동 넘김 정지">
+            <span data-ico="pause"><Icon name="pause" size={16} /></span><span data-ico="play" hidden><Icon name="play" size={16} /></span>
+          </button>
+          <span class="hero-bar" aria-hidden="true"><span></span></span>
         </div>
       </div>
       <nav class="svc" aria-labelledby="svc-title">
@@ -195,6 +217,57 @@ const services = [
 
 <script>
   import { sb, esc, mediaUrl, siteLink } from '../lib/sb';
+
+  // ----- 메인 배너 자동 넘김 -----
+  (() => {
+    const hero = document.getElementById('hero')!;
+    const photos = [...hero.querySelectorAll<HTMLElement>('.hero-photo')];
+    const copies = [...hero.querySelectorAll<HTMLElement>('.hero-copy')];
+    const cur = hero.querySelector('[data-hero-cur]')!;
+    const bar = hero.querySelector<HTMLElement>('.hero-bar span')!;
+    const toggle = hero.querySelector<HTMLButtonElement>('[data-hero="toggle"]')!;
+    const DURATION = 7000;
+    let idx = 0, userPaused = matchMedia('(prefers-reduced-motion: reduce)').matches, hold = false, elapsed = 0, last = performance.now();
+    const go = (n: number) => {
+      idx = (n + copies.length) % copies.length;
+      photos.forEach((p, i) => p.classList.toggle('is-on', i === idx));
+      copies.forEach((c, i) => { c.classList.toggle('is-on', i === idx); i === idx ? c.removeAttribute('aria-hidden') : c.setAttribute('aria-hidden', 'true'); });
+      cur.textContent = String(idx + 1);
+      elapsed = 0; bar.style.width = '0%';
+    };
+    const tick = (now: number) => {
+      if (!userPaused && !hold && !document.hidden) {
+        elapsed += now - last;
+        bar.style.width = `${Math.min(elapsed / DURATION, 1) * 100}%`;
+        if (elapsed >= DURATION) go(idx + 1);
+      }
+      last = now; requestAnimationFrame(tick);
+    };
+    const setPaused = (v: boolean) => {
+      userPaused = v;
+      toggle.setAttribute('aria-label', v ? '자동 넘김 시작' : '자동 넘김 정지');
+      toggle.querySelector<HTMLElement>('[data-ico=pause]')!.hidden = v;
+      toggle.querySelector<HTMLElement>('[data-ico=play]')!.hidden = !v;
+    };
+    hero.querySelector('[data-hero="prev"]')!.addEventListener('click', () => go(idx - 1));
+    hero.querySelector('[data-hero="next"]')!.addEventListener('click', () => go(idx + 1));
+    toggle.addEventListener('click', () => setPaused(!userPaused));
+    // 마우스를 올리거나 키보드 초점이 배너 안에 있으면 잠시 멈춤
+    const main = hero.querySelector<HTMLElement>('.hero-main')!;
+    main.addEventListener('pointerenter', () => (hold = true));
+    main.addEventListener('pointerleave', () => (hold = false));
+    hero.addEventListener('focusin', () => (hold = true));
+    hero.addEventListener('focusout', (e) => { if (!hero.contains(e.relatedTarget as Node)) hold = false; });
+    // 휴대폰에서 좌우로 밀어 넘기기
+    let sx = 0, sy = 0;
+    hero.addEventListener('touchstart', (e) => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+    hero.addEventListener('touchend', (e) => {
+      const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+      if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5 && !(e.target as HTMLElement).closest('.svc')) go(idx + (dx < 0 ? 1 : -1));
+    }, { passive: true });
+    setPaused(userPaused);
+    requestAnimationFrame(tick);
+  })();
 
   // ----- 관리자 등록 배너(레이어 아님) -----
   (async () => {

@@ -8,6 +8,7 @@ export function reactionsHtml(table: RxTable, id: number, views = 0, likes = 0) 
   return `<div class="reactions" data-rx-table="${table}" data-rx-id="${id}">
     <span class="rx-views">${eye}조회 <b data-rx-v>${views.toLocaleString()}</b></span>
     <button type="button" class="rx-like" data-rx-like aria-pressed="false">${heart}<span>좋아요</span> <b data-rx-l>${likes.toLocaleString()}</b></button>
+    <span class="rx-msg" data-rx-msg role="status"></span>
   </div>`;
 }
 

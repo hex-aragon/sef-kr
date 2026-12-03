@@ -1,7 +1,8 @@
 /**
  * 게시물 조회수·좋아요 (브라우저 전용)
- * - 방문자 구분은 브라우저에 저장한 무작위 토큰만 사용 (IP·쿠키·개인정보 미수집)
+ * - 방문자 구분은 브라우저에 저장한 무작위 토큰 사용
  * - 조회수는 같은 탭 세션에서 게시물당 1회만 올린다
+ * - 부정 증가(봇) 방지는 서버에서 처리: 같은 네트워크 기준 게시물당 좋아요 횟수·짧은 시간 내 반복 횟수 제한
  */
 import { sb } from './sb';
 import type { RxTable } from './reactions-html';
@@ -47,6 +48,8 @@ export async function hydrate(el: HTMLElement) {
     set(Math.max(0, n + (was ? -1 : 1)), !was);   // 낙관적 반영
     const { data: r, error } = await sb.rpc('toggle_like', { p_table: table, p_id: id, p_token: tk });
     if (error || !r) set(n, was); else set(r.likes, r.liked);
+    const msg = el.querySelector<HTMLElement>('[data-rx-msg]');
+    if (msg) { msg.textContent = r?.limited ? '잠시 후 다시 시도해 주세요.' : ''; if (r?.limited) setTimeout(() => (msg.textContent = ''), 4000); }
     delete btn.dataset.busy;
   });
 }
