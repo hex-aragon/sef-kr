@@ -74,6 +74,14 @@ const jsonLd = {
     <meta property="og:locale" content="ko_KR" />
     <meta name="twitter:card" content="summary_large_image" />
     <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+    {home && <script type="application/ld+json" set:html={JSON.stringify({
+      // 구글 검색결과 상단의 "사이트 이름"은 홈페이지의 WebSite 구조화 데이터를 가장 먼저 참고한다
+      '@context': 'https://schema.org', '@type': 'WebSite',
+      name: org.name, alternateName: ['국민안전교육진흥회 홈페이지', org.nameEn, 'PSEA'],
+      url: new URL(url(''), Astro.site).href, inLanguage: 'ko-KR',
+    })} />}
+    <meta name="application-name" content={org.name} />
+    <meta name="apple-mobile-web-app-title" content={org.name} />
     {ld.map((x) => <script type="application/ld+json" set:html={JSON.stringify(x)} />)}
   </head>
   <body class={home ? 'is-home' : ''}>
