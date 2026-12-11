@@ -49,3 +49,18 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+      # 코드 변경 배포 시 Bing·네이버 등에 IndexNow 로 새 주소를 바로 알림 (실패해도 배포에는 영향 없음)
+      - name: IndexNow
+        if: github.event_name == 'push'
+        continue-on-error: true
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+          KEY: 0f32625111747908c19828875013aee3
+        run: |
+          sleep 60
+          HOST=$(echo "$PAGE_URL" | sed -E 's#https?://([^/]+).*#\1#')
+          URLS=$(curl -fsSL "${PAGE_URL}sitemap.xml" | grep -o '<loc>[^<]*' | sed 's/<loc>//' | head -1000 | jq -R . | jq -sc .)
+          for EP in https://api.indexnow.org/indexnow https://searchadvisor.naver.com/indexnow; do
+            curl -s -o /dev/null -w "$EP %{http_code}\n" -X POST "$EP" -H 'Content-Type: application/json; charset=utf-8' \
+              -d "{\"host\":\"$HOST\",\"key\":\"$KEY\",\"keyLocation\":\"${PAGE_URL}$KEY.txt\",\"urlList\":$URLS}"
+          done

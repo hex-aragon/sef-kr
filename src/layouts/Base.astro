@@ -22,7 +22,7 @@ const jsonLd = {
   alternateName: [org.nameEn, 'PSEA'],
   logo: new URL(url('brand/logo.png'), Astro.site).href,
   image: new URL(url('og.png'), Astro.site).href,
-  sameAs: [org.kakao],
+  sameAs: [org.kakao, org.cyber],
   description: '구조 및 응급처치, 수상안전, 어린이놀이시설 안전관리자 교육, 교직원 직무연수 등 국민 안전교육 전문기관',
   url: new URL(url(''), Astro.site).href,
   telephone: org.tel,
@@ -62,8 +62,11 @@ const jsonLd = {
     <link rel="sitemap" type="application/xml" href={url('sitemap.xml')} />
     <meta name="theme-color" content="#073b29" />
     <link rel="canonical" href={canonical} />
+    <link rel="icon" href={url('favicon.ico')} sizes="48x48" />
+    <link rel="icon" type="image/png" sizes="96x96" href={url('favicon-96x96.png')} />
+    <link rel="icon" type="image/png" sizes="192x192" href={url('icon-192.png')} />
     <link rel="icon" type="image/svg+xml" href={url('favicon.svg')} />
-    <link rel="alternate icon" type="image/png" href={url('brand/mark.png')} />
+    <link rel="apple-touch-icon" sizes="180x180" href={url('apple-touch-icon.png')} />
     <meta property="og:type" content={type} />
     <meta property="og:site_name" content={org.name} />
     <meta property="og:title" content={fullTitle} />
