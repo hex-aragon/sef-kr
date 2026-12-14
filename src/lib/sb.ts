@@ -56,9 +56,14 @@ export const siteLink = (href?: string | null) => {
 export const fmtDate = (d?: string | null) => (d ? d.slice(0, 10).replaceAll('-', '.') : '');
 
 export type Attachment = { name: string; path: string; size?: number };
+/** 첨부파일 다운로드 주소 — 저장소 파일은 원래 파일 이름(한글)으로 저장되게 download 이름을 붙인다 */
+export const downloadUrl = (a: Attachment) => {
+  const u = mediaUrl(a.path);
+  return u.includes('/storage/v1/object/public/') ? `${u}?download=${encodeURIComponent(a.name)}` : u;
+};
 export const attachmentsHtml = (list?: Attachment[] | null) =>
   !list?.length
     ? ''
     : `<ul class="attach-list">${list
-        .map((a) => `<li><a href="${esc(mediaUrl(a.path))}" target="_blank" rel="noopener" download>📎 ${esc(a.name)}${a.size ? ` <small>(${Math.round(a.size / 1024)}KB)</small>` : ''}</a></li>`)
+        .map((a) => `<li><a href="${esc(downloadUrl(a))}">📎 ${esc(a.name)}${a.size ? ` <small>(${Math.round(a.size / 1024)}KB)</small>` : ''}</a></li>`)
         .join('')}</ul>`;

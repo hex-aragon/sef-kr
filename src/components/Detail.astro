@@ -15,7 +15,7 @@ const { title, meta, chip, body, attachments = [], back, images = [], rx } = Ast
   {images.length > 0 && <div class="detail-imgs">{images.map((p) => <img src={mediaUrlSSR(p)} alt={title} loading="lazy" decoding="async" />)}</div>}
   <div class="prose detail-body" set:html={body} />
   {attachments.length > 0 && (
-    <ul class="attach-list">{attachments.map((a) => <li><a href={mediaUrlSSR(a.path)} target="_blank" rel="noopener" download>📎 {a.name}</a></li>)}</ul>
+    <ul class="attach-list">{attachments.map((a) => <li><a href={/^https?:/.test(a.path) || a.path.startsWith('/') ? mediaUrlSSR(a.path) : `${mediaUrlSSR(a.path)}?download=${encodeURIComponent(a.name)}`}>📎 {a.name}</a></li>)}</ul>
   )}
   <slot />
   {rx && <Fragment set:html={reactionsHtml(rx.table, rx.id, rx.views ?? 0, rx.likes ?? 0)} />}

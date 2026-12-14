@@ -24,7 +24,7 @@ import Icon from './Icon.astro';
   </div>
 </aside>
 <script>
-  import { sb, esc, mediaUrl, siteLink } from '../lib/sb';
+  import { sb, esc, mediaUrl, siteLink, downloadUrl, type Attachment } from '../lib/sb';
   const KEY = 'sef:notice-hide';
   const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' });
   const store = {
@@ -38,8 +38,16 @@ import Icon from './Icon.astro';
     if (store.get(KEY) === today()) return;
     const { data } = await sb.from('popups').select('id,title,body,image_path,link,link_label').eq('layer', true)
       .order('sort', { ascending: false }).order('id', { ascending: false });
-    const list = data ?? [];
+    const list: any[] = data ?? [];
     if (!list.length) return;
+    // 연결 주소가 공지 글(news/123/)이면 그 글의 첨부파일을 알림 카드에 바로 받기 버튼으로 보여 준다
+    const files = new Map<number, Attachment[]>();
+    const postId = (l?: string | null) => Number(/(?:^|\/)news\/(\d+)\/?(?:$|[?#])/.exec(l ?? '')?.[1] || 0);
+    const ids = [...new Set(list.map((p) => postId(p.link)).filter(Boolean))];
+    if (ids.length) {
+      const { data: ps } = await sb.from('posts').select('id,attachments').in('id', ids);
+      (ps ?? []).forEach((x: any) => files.set(x.id, x.attachments ?? []));
+    }
     let i = 0;
     const render = () => {
       const p = list[i];
@@ -47,7 +55,8 @@ import Icon from './Icon.astro';
       const attrs = p.link ? `href="${esc(siteLink(p.link))}"${ext ? ' target="_blank" rel="noopener"' : ''}` : '';
       body.innerHTML = `${p.image_path ? `<a class="nd-img" ${attrs}><img src="${esc(mediaUrl(p.image_path))}" alt="" /></a>` : ''}
         <strong class="nd-title">${esc(p.title)}</strong>${p.body ? `<p>${esc(p.body)}</p>` : ''}
-        ${p.link ? `<a class="btn btn-primary nd-go" ${attrs}>${esc(p.link_label || '자세히 보기')}${ext ? ' <span class="sr-only">(새창)</span>' : ''}</a>` : ''}`;
+        ${(files.get(postId(p.link)) ?? []).length ? `<div class="nd-files">${files.get(postId(p.link))!.map((a) => `<a class="btn btn-primary" href="${esc(downloadUrl(a))}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 21h16"/></svg>${esc(a.name.replace(/\.[^.]+$/, '').replace(/_/g, ' '))} 받기</a>`).join('')}</div>` : ''}
+        ${p.link ? `<a class="btn ${files.get(postId(p.link))?.length ? '' : 'btn-primary '}nd-go" ${attrs}>${esc(p.link_label || '자세히 보기')}${ext ? ' <span class="sr-only">(새창)</span>' : ''}</a>` : ''}`;
       count.textContent = list.length > 1 ? `${i + 1}/${list.length}` : '';
     };
     dock.querySelector<HTMLElement>('[data-nd-nav]')!.hidden = list.length < 2;

@@ -274,7 +274,7 @@ const ENTITIES: Record<string, Entity> = {
       { key: 'title', label: '제목', type: 'text', required: true },
       { key: 'body', label: '문구', type: 'textarea', hint: '이미지가 없을 때 표시' },
       { key: 'image_path', label: '팝업 이미지', type: 'image', hint: '이미지를 넣으면 이미지 팝업으로 표시' },
-      { key: 'link', label: '연결 주소', type: 'text', hint: '사이트 내부는 apply/ 처럼, 외부는 https:// 로 시작', half: true },
+      { key: 'link', label: '연결 주소', type: 'text', hint: '사이트 내부는 apply/ 처럼, 외부는 https:// 로 시작 · 공지 글(news/번호/)을 넣으면 그 글의 첨부파일이 받기 버튼으로 표시', half: true },
       { key: 'link_label', label: '버튼 문구', type: 'text', half: true },
       { key: 'starts_at', label: '노출 시작', type: 'datetime', half: true },
       { key: 'ends_at', label: '노출 종료', type: 'datetime', hint: '지나면 자동으로 내려감', half: true },
