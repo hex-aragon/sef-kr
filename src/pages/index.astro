@@ -172,7 +172,7 @@ const services = [
             <li>
               <a href={url(`community/gallery/${g.id}/`)} class="field-card">
                 <img src={mediaUrlSSR(g.images?.[0] || g.image_path)} alt="" loading="lazy" decoding="async" />
-                <span class="fc-txt"><strong>{g.title}</strong>{g.taken_on && <time datetime={g.taken_on}>{fmtDateSSR(g.taken_on)}</time>}</span>
+                <span class="fc-txt"><strong>{g.title}</strong>{(g.taken_on || g.created_at) && <time datetime={(g.taken_on || g.created_at).slice(0, 10)}>{fmtDateSSR(g.taken_on || g.created_at)}</time>}</span>
               </a>
             </li>
           ))}

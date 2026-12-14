@@ -16,7 +16,7 @@ export async function sitePages(): Promise<SitePage[]> {
   const dyn: SitePage[] = [
     ...news.filter((p: any) => !p.link).map((p: any) => ({ path: `news/${p.id}/`, title: p.title, lastmod: p.published_at, priority: 0.6 })),
     ...courses.filter((c: any) => c.status !== 'hidden').map((c: any) => ({ path: `apply/course/${c.id}/`, title: c.title, lastmod: c.updated_at, priority: 0.7 })),
-    ...gallery.map((g: any) => ({ path: `community/gallery/${g.id}/`, title: g.title, lastmod: g.taken_on, image: (g.images?.[0]) || g.image_path, priority: 0.4 })),
+    ...gallery.map((g: any) => ({ path: `community/gallery/${g.id}/`, title: g.title, lastmod: g.taken_on || g.created_at, image: (g.images?.[0]) || g.image_path, priority: 0.4 })),
   ];
   const seen = new Set<string>();
   return [...fixed, ...dyn].filter((p) => (seen.has(p.path) ? false : (seen.add(p.path), true)));
