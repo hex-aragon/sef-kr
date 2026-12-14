@@ -54,4 +54,4 @@ export const getNews = () => rest('posts?select=id,category,title,summary,body,l
 export const getFaq = () => rest('posts?select=id,title,body&board=eq.faq&order=sort.desc,id.asc');
 export const getMou = () => rest('posts?select=id,category,title,body,thumbnail,attachments,published_at&board=eq.mou&order=published_at.desc');
 export const getCourses = () => rest('courses?select=id,legacy_idx,category,branch,title,period,apply_period,place,capacity,detail,attachments,status,views,likes,updated_at&order=sort.desc,id.desc');
-export const getGallery = () => rest('gallery?select=id,legacy_idx,category,title,taken_on,image_path,images,body,views,likes&order=sort.desc,taken_on.desc.nullslast,legacy_idx.desc.nullsfirst');
+export const getGallery = () => rest('gallery?select=id,legacy_idx,category,title,taken_on,created_at,image_path,images,body,views,likes&order=sort.desc,taken_on.desc.nullslast,legacy_idx.desc.nullsfirst');

@@ -28,7 +28,7 @@ const imgsOf = (g: any) => (g.images?.length ? g.images : [g.image_path]).filter
       <figure data-id={g.id}><a class="g-link" href={url(`community/gallery/${g.id}/`)}>
         <img src={mediaUrlSSR(imgsOf(g)[0])} alt={g.title} loading="lazy" decoding="async" />
         {imgsOf(g).length > 1 && <span class="g-count">{imgsOf(g).length}장</span>}
-        <figcaption><span class="g-cat">{g.category}</span><br />{g.title}<span class="g-meta"><time>{fmtDateSSR(g.taken_on)}</time><span>조회 {g.views ?? 0}</span></span></figcaption></a></figure>
+        <figcaption><span class="g-cat">{g.category}</span><br />{g.title}<span class="g-meta"><time>{fmtDateSSR(g.taken_on || g.created_at)}</time><span>조회 {g.views ?? 0}</span></span></figcaption></a></figure>
     ))}
   </div>
   <nav class="pager" id="g-pager" aria-label="갤러리 페이지" set:html={pagerHtml(1, Math.ceil(all.length / PER))}></nav>
@@ -49,7 +49,7 @@ const imgsOf = (g: any) => (g.images?.length ? g.images : [g.image_path]).filter
     import { sb, esc, mediaUrl, fmtDate, clean } from '../../../lib/sb';
     import { paginate, pagerHtml, bindPager } from '../../../lib/pager';
     import { reactionsHtml, hydrate } from '../../../lib/reactions';
-    type G = { id: number; category: string | null; title: string; taken_on: string | null; image_path: string; images: string[] | null; body: string | null; views: number; likes: number; legacy_idx: number | null };
+    type G = { id: number; category: string | null; title: string; taken_on: string | null; created_at: string; image_path: string; images: string[] | null; body: string | null; views: number; likes: number; legacy_idx: number | null };
     const PER = 12;
     const box = document.getElementById('gallery')!;
     const pager = document.getElementById('g-pager')!;
@@ -83,7 +83,7 @@ const imgsOf = (g: any) => (g.images?.length ? g.images : [g.image_path]).filter
         return `<figure data-id="${g.id}"><a class="g-link" href="${box.dataset.base}${g.id}/">
           <img src="${esc(mediaUrl(imgs[0]))}" alt="${esc(g.title)}" loading="lazy" decoding="async" />
           ${imgs.length > 1 ? `<span class="g-count">${imgs.length}장</span>` : ''}
-          <figcaption><span class="g-cat">${esc(g.category ?? '교육 현장')}</span><br />${esc(g.title)}<span class="g-meta"><time>${fmtDate(g.taken_on)}</time><span>조회 ${(g.views ?? 0).toLocaleString()}</span>${g.likes ? `<span>♥ ${g.likes}</span>` : ''}</span></figcaption></a></figure>`;
+          <figcaption><span class="g-cat">${esc(g.category ?? '교육 현장')}</span><br />${esc(g.title)}<span class="g-meta"><time>${fmtDate(g.taken_on || g.created_at)}</time><span>조회 ${(g.views ?? 0).toLocaleString()}</span>${g.likes ? `<span>♥ ${g.likes}</span>` : ''}</span></figcaption></a></figure>`;
       }).join('');
       pager.innerHTML = pagerHtml(pg.page, pg.pages);
       syncUrl();
@@ -91,7 +91,7 @@ const imgsOf = (g: any) => (g.images?.length ? g.images : [g.image_path]).filter
     function open(g: G) {
       document.getElementById('g-cat')!.textContent = g.category ?? '교육 현장';
       document.getElementById('g-title')!.textContent = g.title;
-      document.getElementById('g-meta')!.textContent = [g.taken_on ? fmtDate(g.taken_on) : '', imgsOf(g).length > 1 ? `사진 ${imgsOf(g).length}장` : ''].filter(Boolean).join(' · ');
+      document.getElementById('g-meta')!.textContent = [fmtDate(g.taken_on || g.created_at), imgsOf(g).length > 1 ? `사진 ${imgsOf(g).length}장` : ''].filter(Boolean).join(' · ');
       document.getElementById('g-imgs')!.innerHTML = imgsOf(g).map((p) => `<img src="${esc(mediaUrl(p))}" alt="${esc(g.title)}" loading="lazy" />`).join('');
       document.getElementById('g-text')!.innerHTML = clean(g.body);
       const rx = document.getElementById('g-rx')!;
@@ -112,7 +112,7 @@ const imgsOf = (g: any) => (g.images?.length ? g.images : [g.image_path]).filter
     dlg.querySelector('[data-close]')!.addEventListener('click', () => dlg.close());
     dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
     (async () => {
-      const { data } = await sb.from('gallery').select('id,category,title,taken_on,image_path,images,body,views,likes,legacy_idx')
+      const { data } = await sb.from('gallery').select('id,category,title,taken_on,created_at,image_path,images,body,views,likes,legacy_idx')
         .order('sort', { ascending: false }).order('taken_on', { ascending: false, nullsFirst: false }).order('legacy_idx', { ascending: false, nullsFirst: true });
       items = (data ?? []) as G[];
       render();

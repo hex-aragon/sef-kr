@@ -96,7 +96,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .util-bar .container { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 40px; }
 .ub-orgs b { color: var(--ink-2); font-weight: 700; }
 .ub-right { display: flex; align-items: center; gap: 18px; }
-.ub-link, .ub-tel { display: inline-flex; align-items: center; gap: 4px; color: var(--ink-2); font-weight: 600; &:hover { color: var(--brand-700); text-decoration: underline; } }
+.ub-link, .ub-tel { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; color: var(--ink-2); font-weight: 600; &:hover { color: var(--brand-700); text-decoration: underline; } }
 .fs-ctrl { display: inline-flex; align-items: center; gap: 4px; }
 .fs-ctrl .fs-label { margin-right: 4px; }
 .fs-ctrl button { width: 32px; height: 28px; border: 1px solid var(--line-strong); background: #fff; border-radius: var(--radius-sm); font-weight: 700; font-size: 14px; line-height: 1;
@@ -334,6 +334,7 @@ a.partner-card:hover { border-color: var(--brand-700); }
     &[aria-current] { color: var(--brand-700); font-weight: 800; & .icon { color: var(--brand-700); } } } }
 .page-head { padding-bottom: 28px; border-bottom: 1px solid var(--line); margin-bottom: 40px; }
 .breadcrumb { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 14.5px; color: var(--ink-3);
+  & > a:first-child { display: inline-grid; place-items: center; min-width: 32px; min-height: 32px; margin-left: -8px; }
   & a:hover { color: var(--brand-700); text-decoration: underline; } & .icon { opacity: .7; } & [aria-current] { color: var(--ink-2); font-weight: 600; } }
 .page-head h1 { margin-top: 14px; font-size: clamp(28px, 3.6vw, 40px); font-weight: 800; letter-spacing: -.04em; line-height: 1.25; view-transition-name: page-title; }
 .page-lead { margin-top: 10px; font-size: 17px; color: var(--ink-3); max-width: 760px; }

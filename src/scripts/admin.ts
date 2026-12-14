@@ -237,20 +237,20 @@ const ENTITIES: Record<string, Entity> = {
   },
   gallery: {
     title: '갤러리', table: 'gallery', folder: 'gallery', order: [['sort', false], ['taken_on', false], ['id', false]], search: ['title', 'category', 'body'],
-    defaults: { published: true, sort: 0, category: galleryCategories[0], images: [] },
+    defaults: { published: true, sort: 0, category: galleryCategories[0], images: [], taken_on: new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' }) },
     columns: [
       { label: '대표 사진', render: (r) => `<img class="thumb" src="${esc(mediaUrl((r.images?.[0]) ?? r.image_path))}" alt="" loading="lazy" />` },
       { label: '분류', render: (r) => `<span class="chip">${esc(r.category)}</span>` },
       { label: '제목', render: (r) => `<b>${esc(r.title)}</b>` },
       { label: '사진', render: (r) => `${(r.images?.length || 1)}장`, cls: 'num' },
-      { label: '촬영일', render: (r) => fmtDate(r.taken_on) },
+      { label: '촬영일', render: (r) => fmtDate(r.taken_on) || `<span class="muted">(등록 ${fmtDate(r.created_at)})</span>` },
       { label: '조회', render: (r) => String(r.views ?? 0), cls: 'num' },
       { label: '좋아요', render: (r) => String(r.likes ?? 0), cls: 'num' },
       { label: '공개', render: (r) => r.published ? '<span class="chip green">공개</span>' : '<span class="chip gray">비공개</span>' },
     ],
     fields: [
       { key: 'category', label: '분류', type: 'select', options: galleryCategories, half: true },
-      { key: 'taken_on', label: '촬영일', type: 'date', half: true },
+      { key: 'taken_on', label: '촬영일', type: 'date', half: true, hint: '비워 두면 등록일로 표시' },
       { key: 'title', label: '제목', type: 'text', required: true },
       { key: 'images', label: '사진', type: 'images', required: true, hint: '첫 번째 사진이 목록에 보이는 대표 사진입니다. ← → 로 순서를 바꾸거나 [대표로]를 누르세요.' },
       { key: 'body', label: '본문', type: 'rich' },
