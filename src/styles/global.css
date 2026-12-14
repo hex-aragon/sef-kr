@@ -356,6 +356,7 @@ a.partner-card:hover { border-color: var(--brand-700); }
   & h3 { font-size: clamp(18px, 2vw, 20px); color: var(--ink); margin: 40px 0 12px; padding-left: 14px; border-left: 4px solid var(--brand-700); line-height: 1.45; }
   & p + p { margin-top: 14px; }
   & ul { margin: 12px 0; display: grid; gap: 8px; }
+  & ol { margin: 12px 0; padding-left: 1.6em; list-style: decimal; display: grid; gap: 6px; & li::marker { color: var(--brand-700); font-weight: 700; } }
   & ul li { padding-left: 18px; position: relative; &::before { content: ''; position: absolute; left: 4px; top: .8em; width: 5px; height: 5px; border-radius: 50%; background: var(--brand-700); } }
   & a { color: var(--brand-700); text-decoration: underline; text-underline-offset: 3px; }
   & strong, & b { color: var(--ink); }
