@@ -58,10 +58,6 @@ const services = [
           <button type="button" class="hero-ctrl" data-hero="prev" aria-label="이전 배너"><Icon name="chevronLeft" size={18} /></button>
           <span class="hero-count"><b data-hero-cur>1</b> / {slides.length}</span>
           <button type="button" class="hero-ctrl" data-hero="next" aria-label="다음 배너"><Icon name="chevronRight" size={18} /></button>
-          <button type="button" class="hero-ctrl" data-hero="toggle" aria-label="자동 넘김 정지">
-            <span data-ico="pause"><Icon name="pause" size={16} /></span><span data-ico="play" hidden><Icon name="play" size={16} /></span>
-          </button>
-          <span class="hero-bar" aria-hidden="true"><span></span></span>
         </div>
       </div>
       <nav class="svc" aria-labelledby="svc-title">
@@ -218,46 +214,21 @@ const services = [
 <script>
   import { sb, esc, mediaUrl, siteLink } from '../lib/sb';
 
-  // ----- 메인 배너 자동 넘김 -----
+  // ----- 메인 배너: 자동으로 넘어가지 않고, 이전·다음 버튼이나 밀기로만 넘긴다 (KRDS 권고: 사용자가 직접 조작) -----
   (() => {
     const hero = document.getElementById('hero')!;
     const photos = [...hero.querySelectorAll<HTMLElement>('.hero-photo')];
     const copies = [...hero.querySelectorAll<HTMLElement>('.hero-copy')];
     const cur = hero.querySelector('[data-hero-cur]')!;
-    const bar = hero.querySelector<HTMLElement>('.hero-bar span')!;
-    const toggle = hero.querySelector<HTMLButtonElement>('[data-hero="toggle"]')!;
-    const DURATION = 7000;
-    let idx = 0, userPaused = matchMedia('(prefers-reduced-motion: reduce)').matches, hold = false, elapsed = 0, last = performance.now();
+    let idx = 0;
     const go = (n: number) => {
       idx = (n + copies.length) % copies.length;
       photos.forEach((p, i) => p.classList.toggle('is-on', i === idx));
       copies.forEach((c, i) => { c.classList.toggle('is-on', i === idx); i === idx ? c.removeAttribute('aria-hidden') : c.setAttribute('aria-hidden', 'true'); });
       cur.textContent = String(idx + 1);
-      elapsed = 0; bar.style.width = '0%';
-    };
-    const tick = (now: number) => {
-      if (!userPaused && !hold && !document.hidden) {
-        elapsed += now - last;
-        bar.style.width = `${Math.min(elapsed / DURATION, 1) * 100}%`;
-        if (elapsed >= DURATION) go(idx + 1);
-      }
-      last = now; requestAnimationFrame(tick);
-    };
-    const setPaused = (v: boolean) => {
-      userPaused = v;
-      toggle.setAttribute('aria-label', v ? '자동 넘김 시작' : '자동 넘김 정지');
-      toggle.querySelector<HTMLElement>('[data-ico=pause]')!.hidden = v;
-      toggle.querySelector<HTMLElement>('[data-ico=play]')!.hidden = !v;
     };
     hero.querySelector('[data-hero="prev"]')!.addEventListener('click', () => go(idx - 1));
     hero.querySelector('[data-hero="next"]')!.addEventListener('click', () => go(idx + 1));
-    toggle.addEventListener('click', () => setPaused(!userPaused));
-    // 마우스를 올리거나 키보드 초점이 배너 안에 있으면 잠시 멈춤
-    const main = hero.querySelector<HTMLElement>('.hero-main')!;
-    main.addEventListener('pointerenter', () => (hold = true));
-    main.addEventListener('pointerleave', () => (hold = false));
-    hero.addEventListener('focusin', () => (hold = true));
-    hero.addEventListener('focusout', (e) => { if (!hero.contains(e.relatedTarget as Node)) hold = false; });
     // 휴대폰에서 좌우로 밀어 넘기기
     let sx = 0, sy = 0;
     hero.addEventListener('touchstart', (e) => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
@@ -265,8 +236,6 @@ const services = [
       const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
       if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5 && !(e.target as HTMLElement).closest('.svc')) go(idx + (dx < 0 ? 1 : -1));
     }, { passive: true });
-    setPaused(userPaused);
-    requestAnimationFrame(tick);
   })();
 
   // ----- 관리자 등록 배너(레이어 아님) -----

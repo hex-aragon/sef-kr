@@ -3,15 +3,19 @@
 import Icon from './Icon.astro';
 import { mediaUrlSSR } from '../lib/content';
 import { reactionsHtml, type RxTable } from '../lib/reactions-html';
-interface Props { title: string; meta?: string; chip?: string; body: string; attachments?: { name: string; path: string }[]; back: { href: string; label: string }; images?: string[]; rx?: { table: RxTable; id: number; views?: number; likes?: number } }
-const { title, meta, chip, body, attachments = [], back, images = [], rx } = Astro.props;
+type Nb = { href: string; title: string } | null;
+interface Props { title: string; meta?: string; chip?: string; body: string; attachments?: { name: string; path: string }[]; back: { href: string; label: string }; images?: string[]; rx?: { table: RxTable; id: number; views?: number; likes?: number }; prev?: Nb; next?: Nb }
+const { title, meta, chip, body, attachments = [], back, images = [], rx, prev = null, next = null } = Astro.props;
+const hasNb = Astro.props.prev !== undefined || Astro.props.next !== undefined;
 ---
 <article class="detail">
-  <header class="detail-head">
-    {chip && <span class="chip">{chip}</span>}
-    <h2>{title}</h2>
-    {meta && <p class="detail-meta">{meta}</p>}
-  </header>
+  {/* 제목은 페이지 상단 큰 제목(h1)에 한 번만 표시하고, 여기에는 분류·날짜만 둔다 */}
+  {(chip || meta) && (
+    <header class="detail-head">
+      {chip && <span class="chip">{chip}</span>}
+      {meta && <p class="detail-meta">{meta}</p>}
+    </header>
+  )}
   {images.length > 0 && <div class="detail-imgs">{images.map((p) => <img src={mediaUrlSSR(p)} alt={title} loading="lazy" decoding="async" />)}</div>}
   <div class="prose detail-body" set:html={body} />
   {attachments.length > 0 && (
@@ -19,6 +23,12 @@ const { title, meta, chip, body, attachments = [], back, images = [], rx } = Ast
   )}
   <slot />
   {rx && <Fragment set:html={reactionsHtml(rx.table, rx.id, rx.views ?? 0, rx.likes ?? 0)} />}
+  {hasNb && (
+    <nav class="detail-nb" aria-label="이전 글, 다음 글">
+      <div><span class="nb-k"><Icon name="chevronLeft" size={14} />이전 글</span>{prev ? <a href={prev.href}>{prev.title}</a> : <span class="nb-none">이전 글이 없습니다.</span>}</div>
+      <div><span class="nb-k">다음 글<Icon name="chevronRight" size={14} /></span>{next ? <a href={next.href}>{next.title}</a> : <span class="nb-none">다음 글이 없습니다.</span>}</div>
+    </nav>
+  )}
   <p class="detail-back"><a class="btn btn-outline" href={back.href}><Icon name="chevronLeft" size={16} />{back.label}</a></p>
 </article>
 <script>

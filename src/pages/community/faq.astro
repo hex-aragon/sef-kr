@@ -9,7 +9,7 @@ const faqs = await getFaq();
 const PER = 10;
 const faqLd = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faqs.map((f: any) => ({ '@type': 'Question', name: f.title, acceptedAnswer: { '@type': 'Answer', text: plainText(f.body) } })) };
 ---
-<Sub section="커뮤니티" title="자주찾는질문" lead="국민안전교육진흥회의 모든 질문들을 알려드려요.">
+<Sub section="커뮤니티" title="자주찾는질문" lead="국민안전교육진흥회의 모든 질문들을 알려드려요." description="국민안전교육진흥회 자주 찾는 질문. 교육 신청 방법, 운영 중인 안전교육 종류, 학교·기관 단체 교육 가능 여부, 문의처와 사무실 위치를 안내합니다.">
   <div class="faq" id="faq">
     {faqs.slice(0, PER).map((f: any, i: number) => (
       <details name="faq" open={i === 0}><summary><span class="q">Q</span>{f.title}<Icon name="chevronDown" size={20} /></summary><div class="a" set:html={cleanSSR(f.body)} /></details>

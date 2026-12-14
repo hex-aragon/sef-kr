@@ -4,8 +4,8 @@ import Icon from '../components/Icon.astro';
 import { nav } from '../data/site';
 import { url, isActive } from '../lib/url';
 
-interface Props { section: string; title: string; lead?: string; description?: string; crumb?: { href: string; label: string }; published?: string; image?: string }
-const { section, title, lead, description, crumb, published, image } = Astro.props;
+interface Props { section: string; title: string; lead?: string; description?: string; crumb?: { href: string; label: string }; published?: string; image?: string; detail?: boolean }
+const { section, title, lead, description, crumb, published, image, detail = false } = Astro.props;
 const group = nav.find((n) => n.label === section);
 const path = Astro.url.pathname;
 // 교육신청 하위(쿼리 기반)는 LNB 대신 페이지 내 필터로 처리
@@ -28,13 +28,13 @@ const breadcrumbLd = { '@context': 'https://schema.org', '@type': 'BreadcrumbLis
       </aside>
     )}
     <div class="sub-main">
-      <header class="page-head">
+      <header class={`page-head${detail ? ' is-detail' : ''}`}>
         <nav class="breadcrumb" aria-label="현재 위치">
           <a href={url('')}><Icon name="home" size={16} label="홈" /></a>
           <Icon name="chevronRight" size={14} />
           {group ? <a href={url(group.href)}>{section}</a> : <span>{section}</span>}
           {crumb && crumb.href !== url(group?.href ?? '') && (<><Icon name="chevronRight" size={14} /><a href={crumb.href}>{crumb.label}</a></>)}
-          {group && section !== title && (<><Icon name="chevronRight" size={14} /><span aria-current="page">{title}</span></>)}
+          {group && section !== title && !detail && (<><Icon name="chevronRight" size={14} /><span aria-current="page">{title}</span></>)}
         </nav>
         <h1>{title}</h1>
         {lead && <p class="page-lead">{lead}</p>}

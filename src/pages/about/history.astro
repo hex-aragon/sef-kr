@@ -7,7 +7,7 @@ const hp = await getPage('history');
 const periods: { key: string; label: string; items: { year: string; events: string[] }[] }[] = hp?.data?.periods ?? [];
 const history = ['2021', '2016', '2009'].map((key) => ({ key, label: labels[key], items: periods.find((p) => p.key === key)?.items ?? [] }));
 ---
-<Sub section="기관소개" title="연혁" lead="국민안전교육진흥회가 걸어온 길입니다.">
+<Sub section="기관소개" title="연혁" lead="국민안전교육진흥회가 걸어온 길입니다." description="국민안전교육진흥회 연혁. 행정안전부 어린이놀이시설 안전관리자 사이버교육 지정, 교육청 지정 교직원 특수분야 연수기관 운영, 교직원 응급처치교육 수료자 배출 등 기관이 걸어온 길을 연도별로 소개합니다.">
   <div class="seg" role="tablist" aria-label="연혁 기간" style="margin-bottom:32px">
     {history.map((h, i) => (
       <button type="button" role="tab" aria-selected={i === 0 ? 'true' : 'false'} aria-pressed={i === 0 ? 'true' : 'false'} aria-controls={`hist-${h.key}`} data-tab={h.key}>{h.label}</button>

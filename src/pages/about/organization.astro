@@ -3,7 +3,7 @@ import Sub from '../../layouts/Sub.astro';
 import OrgChart from '../../components/OrgChart.astro';
 import { org } from '../../data/site';
 ---
-<Sub section="기관소개" title="조직도" lead="국민안전교육진흥회의 조직 구성입니다.">
+<Sub section="기관소개" title="조직도" lead="국민안전교육진흥회의 조직 구성입니다." description="국민안전교육진흥회 조직도. 회장·부회장과 이사회, 운영위원회·감사, 사무국 아래 관리부·교육팀·수상안전팀·어린이놀이시설 관리부의 구성과 담당 업무를 안내합니다.">
   <OrgChart />
   <p class="notice-box" style="margin-top:40px">부서별 문의는 대표전화 <a href={`tel:${org.tel}`}><strong>{org.tel}</strong></a>로 연락 주시면 담당 부서로 연결해 드립니다.</p>
 </Sub>

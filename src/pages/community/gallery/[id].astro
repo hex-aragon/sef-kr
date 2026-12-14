@@ -4,12 +4,14 @@ import Detail from '../../../components/Detail.astro';
 import { getGallery, cleanSSR, plainText, fmtDateSSR } from '../../../lib/content';
 import { url } from '../../../lib/url';
 export async function getStaticPaths() {
-  return (await getGallery()).map((g: any) => ({ params: { id: String(g.id) }, props: { g } }));
+  const list = await getGallery();
+  const nb = (g: any) => (g ? { href: url(`community/gallery/${g.id}/`), title: g.title } : null);
+  return list.map((g: any, i: number) => ({ params: { id: String(g.id) }, props: { g, prev: nb(list[i + 1]), next: nb(list[i - 1]) } }));
 }
-const { g } = Astro.props as { g: any };
+const { g, prev, next } = Astro.props as { g: any; prev: any; next: any };
 const imgs = (g.images?.length ? g.images : [g.image_path]).filter(Boolean);
 ---
-<Sub section="커뮤니티" title={g.title} description={plainText(g.body).slice(0, 150) || g.title} crumb={{ href: url('community/gallery/'), label: '갤러리' }} image={imgs[0]}>
+<Sub section="커뮤니티" title={g.title} description={plainText(g.body).slice(0, 150) || g.title} crumb={{ href: url('community/gallery/'), label: '갤러리' }} image={imgs[0]} detail>
   <Detail title={g.title} chip={g.category || '교육 현장'} meta={fmtDateSSR(g.taken_on || g.created_at)} images={imgs} body={cleanSSR(g.body)} back={{ href: url('community/gallery/'), label: '갤러리 목록으로' }}
-    rx={{ table: 'gallery', id: g.id, views: g.views, likes: g.likes }} />
+    rx={{ table: 'gallery', id: g.id, views: g.views, likes: g.likes }} prev={prev} next={next} />
 </Sub>

@@ -4,13 +4,16 @@ import Detail from '../../components/Detail.astro';
 import { getNews, cleanSSR, plainText, fmtDateSSR } from '../../lib/content';
 import { url } from '../../lib/url';
 export async function getStaticPaths() {
-  return (await getNews()).filter((p: any) => !p.link).map((p: any) => ({ params: { id: String(p.id) }, props: { p } }));
+  // 목록과 같은 순서(최신순). 이전 글 = 한 칸 아래(더 오래된 글), 다음 글 = 한 칸 위(더 최근 글)
+  const list = (await getNews()).filter((p: any) => !p.link);
+  const nb = (p: any) => (p ? { href: url(`news/${p.id}/`), title: p.title } : null);
+  return list.map((p: any, i: number) => ({ params: { id: String(p.id) }, props: { p, prev: nb(list[i + 1]), next: nb(list[i - 1]) } }));
 }
-const { p } = Astro.props as { p: any };
+const { p, prev, next } = Astro.props as { p: any; prev: any; next: any };
 const desc = plainText(p.summary || p.body).slice(0, 150);
 ---
-<Sub section="안전법령 및 소식" title={p.title} description={desc} crumb={{ href: url('news/'), label: '안전법령 및 소식' }} published={p.published_at}>
+<Sub section="안전법령 및 소식" title={p.title} description={desc} crumb={{ href: url('news/'), label: '안전법령 및 소식' }} published={p.published_at} detail>
   <Detail title={p.title} chip={p.category ?? '소식'} meta={fmtDateSSR(p.published_at)}
     body={cleanSSR(p.body || `<p>${p.summary ?? ''}</p>`)} attachments={p.attachments ?? []} back={{ href: url('news/'), label: '목록으로' }}
-    rx={{ table: 'posts', id: p.id, views: p.views, likes: p.likes }} />
+    rx={{ table: 'posts', id: p.id, views: p.views, likes: p.likes }} prev={prev} next={next} />
 </Sub>

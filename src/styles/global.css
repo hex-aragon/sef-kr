@@ -191,7 +191,6 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .hero-ctrl { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; border: 1px solid rgb(255 255 255 / .45); background: rgb(0 0 0 / .18); color: #fff; cursor: pointer;
   &:hover { background: rgb(255 255 255 / .16); } &:focus-visible { outline: 3px solid var(--point, #ffd34d); outline-offset: 2px; } }
 .hero-count { min-width: 44px; text-align: center; font-size: 15px; color: rgb(255 255 255 / .85); font-variant-numeric: tabular-nums; & b { color: #fff; } }
-.hero-bar { width: 96px; height: 3px; margin-left: 8px; border-radius: 2px; background: rgb(255 255 255 / .25); overflow: hidden; & span { display: block; height: 100%; width: 0; background: #86efac; } }
 @media (prefers-reduced-motion: reduce) { .hero-photo, .hero-copy, .hero-copy.is-on { transition: none; transform: none; } }
 
 .svc { background: #fff; color: var(--ink); border-radius: var(--radius-lg); padding: 22px 20px 12px; box-shadow: var(--shadow-lg);
@@ -535,8 +534,9 @@ a.partner-card:hover { border-color: var(--brand-700); }
   & h3 { font-size: 17px; font-weight: 700; line-height: 1.45; }
   & dl { display: grid; grid-template-columns: 76px 1fr; gap: 4px 12px; margin: 0; font-size: 15.5px; & dt { color: var(--ink-3); } & dd { margin: 0; color: var(--ink-2); } } }
 @media (max-width: 860px) { .course-table { display: none; } .course-cards { display: grid; } }
-.cat-tabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 4px; margin-bottom: 20px; &::-webkit-scrollbar { display: none; }
-  & a { display: inline-flex; align-items: center; white-space: nowrap; min-height: 44px; padding: 0 16px; border-radius: var(--radius); border: 1px solid var(--line-strong); font-weight: 600; font-size: 15.5px; color: var(--ink-2); background: #fff;
+.cat-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 20px;
+  /* 휴대폰에서도 모든 분류가 보이도록 옆으로 숨기지 않고 여러 줄로 감싼다 */
+  & a { display: inline-flex; align-items: center; white-space: nowrap; min-height: 44px; padding: 0 14px; border-radius: var(--radius); border: 1px solid var(--line-strong); font-weight: 600; font-size: 15.5px; color: var(--ink-2); background: #fff;
     &:hover { border-color: var(--ink); }
     &[aria-current] { background: var(--brand-700); border-color: var(--brand-700); color: #fff; } } }
 
@@ -623,6 +623,14 @@ a.partner-card:hover { border-color: var(--brand-700); }
 .detail-imgs { display: grid; gap: 14px; margin-bottom: 28px; & img { width: 100%; border-radius: var(--radius); } }
 .detail-body { max-width: none; }
 .detail-back { margin-top: 40px; }
+.detail-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; & .detail-meta { margin-top: 0; } }
+.detail-nb { margin-top: 36px; border-top: 1px solid var(--line-strong); border-bottom: 1px solid var(--line-strong);
+  & > div { display: grid; grid-template-columns: 96px 1fr; align-items: center; gap: 12px; min-height: 56px; padding: 8px 4px; }
+  & > div + div { border-top: 1px solid var(--line); }
+  & .nb-k { display: inline-flex; align-items: center; gap: 4px; font-size: 14.5px; font-weight: 700; color: var(--ink-3); }
+  & a { color: var(--ink); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 10px 0; &:hover { color: var(--brand-700); text-decoration: underline; } }
+  & .nb-none { color: var(--ink-3); font-size: 15px; } }
+@media (max-width: 600px) { .detail-nb > div { grid-template-columns: 76px 1fr; } }
 
 /* 로딩·빈 이미지 */
 .skeleton-row { height: 72px; border-radius: var(--radius); margin-bottom: 10px; list-style: none;
